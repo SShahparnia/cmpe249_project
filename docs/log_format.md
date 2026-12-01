@@ -65,7 +65,7 @@ Every run ends with exactly one `outcome` in the manifest. Keep these distinct, 
 |---------|---------|--------------|
 | `complete` | Reached 95% coverage | Counts as data |
 | `timeout` | Hit the time limit before 95% | **Counts as data** (a method failure, recorded as censored) |
-| `stuck` | Planner reported no frontiers or stopped before 95% | **Counts as data** (a method failure) |
+| `stuck` | Planner reported no frontiers or stopped before 95%, sent no planning cycle for 60 s sim time, or kept planning while the robot stayed within 0.1 m of one spot for 60 s sim time (deadlock) | **Counts as data** (a method failure) |
 | `invalid` | Infrastructure failure: sim crash, DDS drop, node died, robot spawned in collision | Rerun with the same pose; log it in `docs/run_log.md` |
 
 Never mark a run `invalid` just because the method did badly. That would bias the results toward the method that fails most.

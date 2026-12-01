@@ -15,7 +15,7 @@
 set -euo pipefail
 
 LIDAR_HZ=${LIDAR_HZ:-10}     # real RPLIDAR A1: ~5.5-10 Hz
-HAZARD_HZ=${HAZARD_HZ:-5}    # cliff + IR intensity (Create 3 hazard sensors)
+HAZARD_HZ=${HAZARD_HZ:-10}   # cliff + IR intensity (Create 3 hazard sensors); docs/common_rules.md option D
 CAMERA_HZ=${CAMERA_HZ:-0}    # OAK-D, unused by SLAM / Nav2 here; 0 = remove the sensor
 # (with software OpenGL a single camera render can stall Gazebo for minutes)
 

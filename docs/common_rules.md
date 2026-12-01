@@ -11,7 +11,9 @@ Every run uses `configs/common.yaml`. The orchestrator (`harness/run.py`, Module
 5. **Robot start:** the TB4 sim spawns the robot docked, facing its charging dock 0.16 m ahead. The Create 3 undock behaviour does not survive a slow sim: in a WSL test run (2026-11-23, RTF ~0.1) it was cancelled and then left the base ignoring Nav2's velocity commands. So, after Nav2 is up, the orchestrator removes the dock model from the world (`ign service /world/<map>/remove`) and sets the Create 3's `safety_override` to `backup_only` (`robot_safety_override` in `configs/common.yaml`), which lifts the base's cap on driving backwards so Nav2's backup recovery works; it also drops the cliff check while reversing, and none of our worlds has a drop-off. Same for every method. Distance and time are counted from the planner start.
 6. **Per-method parameters** live in `configs/methods/<method>.yaml`, listing only values that differ from the package's own config file. Every such value is in the table below with its reason.
 
-## Sensor setup (TEAM DECISION before `prereg-v1`)
+## Sensor setup
+
+**Chosen (Shervan, 2026-11-29): option D**, camera removed, lidar 10 Hz, cliff and IR 10 Hz, on every sim machine (`sudo bash scripts/sim/tune_sensor_rates.sh`, whose defaults are these values). Reason: on the WSL2 sim PC option A gave RTF 0.29 in the full stack and option D 0.99 (same run: `nearest`, `m2_office` pose 0, 150 s sim, CPU rendering), and the lidar rate matches the real RPLIDAR A1. Hazard sensors at 10 Hz still see the tiled floor (robot drove 18 m, 73% coverage). Before this, the WSL PC (option A) and the Mac (option C) used different rates; all pilot data before 2026-11-29 13:30 is at option A on the PC.
 
 The TB4's sensors are rendered by Gazebo. Without a GPU in the sim (WSL, Mac container) the depth camera crashes or stalls the sim, and stock sensor rates give a low real-time factor (`docs/sim_setup.md`). Whatever is chosen is applied on **every** sim machine with `scripts/sim/tune_sensor_rates.sh`, written into `configs/common.yaml` (`sensor_setup`), and recorded in each manifest.
 
@@ -19,7 +21,8 @@ The TB4's sensors are rendered by Gazebo. Without a GPU in the sim (WSL, Mac con
 |--------|--------|-------|----------------|---------------------|--------------|
 | A (current default) | removed | 62 Hz (stock) | 62 Hz (stock) | no (SLAM and Nav2 do not use the camera) | Joey, WSL2: 0.22 |
 | B | removed | 62 Hz | 5 Hz | no (hazards are not used by SLAM or Nav2) | TODO |
-| C (Shervan's Mac) | removed | 10 Hz | 5 Hz | yes (closer to the real RPLIDAR A1, 5.5 to 10 Hz) | Mac: 0.92 to 1.0 |
+| C (Shervan's Mac) | removed | 10 Hz | 5 Hz | yes (closer to the real RPLIDAR A1, 5.5 to 10 Hz) | Mac: 0.92 to 1.0; WSL2 PC, sim only: 0.98 |
+| **D (chosen)** | removed | 10 Hz | 10 Hz | yes (as C) | WSL2 PC (RTX 3060 PC, CPU rendering): sim only 0.98, full stack 0.99 (A on the same PC: 0.25 sim only, 0.29 full stack) |
 
 ## Per-method table
 
@@ -44,7 +47,7 @@ Package values: `methods/m-explore-ros2/explore/config/params.yaml`, `methods/fr
 | nearest | `visualize` | true | false | RViz markers only; saves CPU |
 | nearest | `min_frontier_size` | 0.75 | 0.3 | rule 4 |
 | nearest | `return_to_init` | true | false | a run ends at frontier exhaustion, not at the start pose |
-| mrtsp | `mrtsp_solver` | dp | greedy | the paper's MRTSP traversal; `dp` is the package author's extension. TEAM DECISION in `docs/baseline_provenance.md` |
+| mrtsp | `mrtsp_solver` | dp | greedy | the paper's MRTSP traversal; `dp` is the package author's extension. DECIDED 2026-11-29: greedy (`docs/baseline_provenance.md`) |
 | mrtsp | `min_frontier_size_cells` | 5 | 6 | rule 4 |
 | mrtsp | `robot_base_frame` | base_footprint | base_link | TB4 TF tree: the recorder, nearest and ariadne all use base_link. VERIFY that the TB4 sim publishes it (it does in the URDF) |
 | ariadne | `replanning_frequency` | 2.5 (authors' launch) | 1.0 | rule 2 |

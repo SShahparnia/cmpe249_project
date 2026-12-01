@@ -47,7 +47,12 @@ slam_toolbox:
     link_match_minimum_response_fine: 0.1
     link_scan_maximum_distance: 1.5
     loop_search_maximum_distance: 3.0
-    do_loop_closing: true
+    # ExploreBench (DECIDED 2026-11-29, preregistration Section 9): false (TB4 default true).
+    # Sim odometry barely drifts and our maps are small, so loop closure has little to correct, but
+    # in the repetitive m2_office a spin recovery triggered a false closure that shifted the map by
+    # 3.6 m (run invalid, and deterministic, so reruns repeat it). This study is about exploration,
+    # not SLAM; report it as a threat to validity.
+    do_loop_closing: false
     loop_match_minimum_chain_size: 10
     loop_match_maximum_variance_coarse: 3.0
     loop_match_minimum_response_coarse: 0.35

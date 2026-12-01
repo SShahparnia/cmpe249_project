@@ -124,7 +124,7 @@ class TestRunBatch(unittest.TestCase):
         self.assertEqual(sum(len(v) for v in runs.values()), 3)
 
     def test_status(self):
-        self.batch({"ariadne,m1_house,0": ["stuck"]})
+        self.batch({"roadmap,m1_house,0": ["stuck"]})
         text, _ = status.summarize([self.sched], self.logs)
         self.assertIn("cells done: 3 / 3", text)
         self.assertIn("stuck 1", text)

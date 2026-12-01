@@ -2,7 +2,7 @@
 """Write run schedules (Module 19 of instructions.md).
 
     python3 scripts/make_schedule.py --block P                                  # 27 pilot runs
-    python3 scripts/make_schedule.py --block Q --poses 10 --seed 7 --machines laptop-a,laptop-b
+    python3 scripts/make_schedule.py --block Q --poses 15 --seed 7 --machines laptop-a,laptop-b
     python3 scripts/make_schedule.py --block E --poses 5 --power-modes 7W,MAXN_SUPER
     python3 scripts/make_schedule.py --block A --poses 5 --power-modes MAXN_SUPER
 
@@ -25,9 +25,9 @@ import sys
 import numpy as np
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-METHODS = ["nearest", "mrtsp", "ariadne"]
+METHODS = ["nearest", "mrtsp", "roadmap"]  # Module 7 fallback, DECIDED 2026-11-29 (docs/ariadne_log.md)
 MAPS = ["m1_house", "m2_office", "m3_warehouse"]
-DEFAULT_POSES = {"P": 3, "Q": 10, "E": 5, "A": 5}
+DEFAULT_POSES = {"P": 3, "Q": 15, "E": 5, "A": 5}  # Q: 15 per the pilot (docs/pilot_report.md)
 
 
 def break_streaks(rows, key="method", max_streak=2):
@@ -101,6 +101,7 @@ def main(argv=None) -> int:
     ap.add_argument("--machines", default="laptop", help="comma-separated machine names (Blocks P, Q)")
     ap.add_argument("--power-modes", default="laptop", help="Block E / A: comma-separated nvpmodel names")
     ap.add_argument("--maps", help="default: the three maps; Block A: m2_office_2x")
+    ap.add_argument("--methods", help="comma-separated, default nearest,mrtsp,roadmap")
     ap.add_argument("--max-streak", type=int, default=2)
     ap.add_argument("--out-dir", default=os.path.join(REPO, "configs", "schedules"))
     a = ap.parse_args(argv)
@@ -114,7 +115,8 @@ def main(argv=None) -> int:
     if a.block in ("P", "Q") and modes != ["laptop"]:
         ap.error("Blocks P and Q run on laptops (power_mode laptop)")
     for k, mode in enumerate(modes):
-        rows = schedule(a.block, n, mode, a.seed + k, machines, maps, streak=a.max_streak)
+        methods = a.methods.split(",") if a.methods else None
+        rows = schedule(a.block, n, mode, a.seed + k, machines, maps, methods, streak=a.max_streak)
         name = f"{a.block}.csv" if a.block in ("P", "Q") else f"{a.block}_{mode}.csv"
         path = os.path.join(a.out_dir, name)
         write(path, rows)

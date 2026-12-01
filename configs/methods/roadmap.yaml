@@ -1,0 +1,31 @@
+# Method `roadmap`: roadmap-explorer (Module 7 fallback; ARiADNE failed Step C, docs/ariadne_log.md).
+# Submodule: methods/roadmap-explorer @ 203ff26 (main, Humble tested). Node: roadmap_explorer_node
+# (executable roadmap_exploration_server), started by harness/launch/roadmap.launch.py, which also
+# sends the Explore action goal (the server does not explore until asked).
+# Only values that differ from the package's params/tb3_exploration_params.yaml are listed here;
+# the launch file loads that file first and this one after it (same rule as mrtsp, common_rules.md 6).
+# The replanning rate is the RateController hz in the BT XML; harness/run.py writes a copy of
+# xml/exploration.xml with hz = 1 / replan_period_s and points explorationBT.bt_xml_path at it.
+#
+# DRAFT (2026-11-29). Every value marked VERIFY needs a check on the real stack.
+
+roadmap_explorer_node:
+  ros__parameters:
+    # SLAM mode: explore on slam_toolbox's /map. The package's TB3 example runs in localisation-only
+    # mode, where its sensor simulator builds /explored_map from a known map.
+    localisation_only_mode: false
+    explorationBT:
+      localisation_only_mode: false
+    # costAssigner.CountBasedGain stays at the package values (max_camera_depth 2.0, camera_fov 1.04):
+    # it is the frontier-scoring heuristic (unknown cells within 2 m of a frontier), not the robot's
+    # sensor. 12.0 (our lidar range) crashed the server at start (2026-11-29): its one-time
+    # calibration ray-casts max_camera_depth from the costmap centre (CountBasedGain.cpp:204-221)
+    # and needs a costmap >= 2 x depth wide, but the SLAM map starts a few metres across.
+
+roadmap_explorer_costmap:
+  roadmap_explorer_costmap:
+    ros__parameters:
+      robot_radius: 0.175               # TB4, = configs/nav2.yaml (package: 0.60)
+      static_layer:
+        map_topic: /map                 # SLAM mode (package: /explored_map from the sensor simulator)
+        map_subscribe_transient_local: true   # slam_toolbox publishes /map transient-local. VERIFY

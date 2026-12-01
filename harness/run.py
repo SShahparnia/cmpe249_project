@@ -61,7 +61,8 @@ DATA_OUTCOMES = ("complete", "timeout", "stuck", "idle")
 
 # Process names the power logger tracks (procs.csv). The planner's entry is also stored as
 # manifest `planner_process` for analysis/energy.py.
-STACK_PROCS = ["async_slam_toolbox_node", "sync_slam_toolbox_node", "controller_server", "planner_server",
+STACK_PROCS = ["async_slam_toolbox_node", "sync_slam_toolbox_node", "component_container_isolated",
+               "controller_server", "planner_server",
                "bt_navigator", "behavior_server", "smoother_server", "velocity_smoother",
                "waypoint_follower", "lifecycle_manager", "recorder"]
 
@@ -83,7 +84,40 @@ METHOD_SPECS = {
     "mrtsp": {"node": "frontier_explorer", "rate": "map_processing_rate_hz",
               "frontier": ("min_frontier_size_cells", "cells"), "process": "frontier_explorer"},
     "ariadne": {"node": "rl_planner", "rate": "replanning_frequency", "frontier": None, "process": "rl_planner"},
+    # roadmap: the replanning rate is the RateController hz in its BT XML (roadmap_bt_xml), not a
+    # parameter; its cluster size is a double in cells; nested names are dotted.
+    "roadmap": {"node": "roadmap_explorer_node", "rate": None,
+                "frontier": ("frontierSearch.GridBasedBFS.min_frontier_cluster_size", "cells_float"),
+                "process": "roadmap_exploration_server"},
 }
+
+
+def _set_dotted(params: dict, name: str, value) -> None:
+    """params["a"]["b"]["c"] = value for name "a.b.c" (ROS 2 nested parameter names)."""
+    *path, last = name.split(".")
+    for k in path:
+        params = params.setdefault(k, {})
+    params[last] = value
+
+
+def _set_use_sim_time(tree) -> None:
+    """use_sim_time: true in every ros__parameters block, also nested ones
+    (roadmap's costmap node sits under <namespace>: <node>: ros__parameters)."""
+    if isinstance(tree, dict):
+        for k, v in tree.items():
+            if k == "ros__parameters" and isinstance(v, dict):
+                v["use_sim_time"] = True
+            else:
+                _set_use_sim_time(v)
+
+
+def roadmap_bt_xml(xml_text: str, rate_hz: float) -> str:
+    """roadmap-explorer's exploration.xml with its planning RateController set to rate_hz.
+    The package's tree has exactly one RateController (the planning sequence); refuse otherwise."""
+    pat = re.compile(r'(<RateController\s+hz=")([0-9.]+)(")')
+    if len(pat.findall(xml_text)) != 1:
+        raise ValueError("expected exactly one RateController in roadmap-explorer's exploration.xml")
+    return pat.sub(lambda m: f"{m.group(1)}{rate_hz:g}{m.group(3)}", xml_text)
 
 
 def effective_params(method: str, method_cfg: dict, common: dict, map_resolution: float = 0.05) -> dict:
@@ -91,14 +125,15 @@ def effective_params(method: str, method_cfg: dict, common: dict, map_resolution
     spec = METHOD_SPECS[method]
     out = copy.deepcopy(method_cfg)
     p = out.setdefault(spec["node"], {}).setdefault("ros__parameters", {})
-    p[spec["rate"]] = round(1.0 / float(common["replan_period_s"]), 6)
+    if spec["rate"]:
+        p[spec["rate"]] = round(1.0 / float(common["replan_period_s"]), 6)
     if spec["frontier"]:
         name, unit = spec["frontier"]
         m = float(common["min_frontier_size_m"])
-        p[name] = m if unit == "m" else int(round(m / map_resolution))
-    for node in out.values():
-        if isinstance(node, dict) and "ros__parameters" in node:
-            node["ros__parameters"]["use_sim_time"] = True
+        value = {"m": m, "cells": int(round(m / map_resolution)),
+                 "cells_float": float(round(m / map_resolution))}[unit]
+        _set_dotted(p, name, value)
+    _set_use_sim_time(out)
     return out
 
 
@@ -106,6 +141,33 @@ def parse_nvpmodel(text: str) -> str | None:
     """`nvpmodel -q` -> mode name ("NV Power Mode: 15W" -> "15W")."""
     m = re.search(r"NV Power Mode:\s*(\S+)", text)
     return m.group(1) if m else None
+
+
+def nvpmodel_from_files(status_text: str, conf_text: str) -> str | None:
+    """Active mode name from the host's nvpmodel state, for when `nvpmodel` itself is not available
+    (inside the Humble container on JetPack 7): /var/lib/nvpmodel/status ("pmode:0000") gives the ID,
+    /etc/nvpmodel.conf ("< POWER_MODEL ID=0 NAME=15W >") maps it to the name."""
+    m = re.search(r"pmode:\s*(\d+)", status_text)
+    if not m:
+        return None
+    mode_id = int(m.group(1))
+    for mid, name in re.findall(r"<\s*POWER_MODEL\s+ID=(\d+)\s+NAME=([^\s>]+)\s*>", conf_text):
+        if int(mid) == mode_id:
+            return name
+    return None
+
+
+def current_power_mode() -> str | None:
+    """`nvpmodel -q` on the host; in the container, the host's status + conf files that
+    scripts/jetson/ros.sh mounts read-only."""
+    mode = parse_nvpmodel(run_text(["nvpmodel", "-q"]))
+    if mode:
+        return mode
+    try:
+        with open("/var/lib/nvpmodel/status") as s, open("/etc/nvpmodel.conf") as c:
+            return nvpmodel_from_files(s.read(), c.read())
+    except OSError:
+        return None
 
 
 def parse_chrony_offset(text: str) -> float | None:
@@ -121,20 +183,33 @@ class OutcomeMonitor:
     """Decides when a run ends and how (Section 0.5). Fed once per second by the ROS monitor;
     no ROS imports, so it is unit-tested on its own."""
 
-    def __init__(self, common: dict, t_ros_start: float, wall_start: float):
+    def __init__(self, common: dict, t_ros_start: float, wall_start: float, idle: bool = False):
         self.c = common
+        self.idle = idle                 # --method none (idle baseline): no planner, so no stuck rules
         self.t0 = t_ros_start
         self.last_cycle = t_ros_start
         self.complete_at = None
         self.last_clock = None
         self.last_clock_wall = wall_start
+        self.anchor_xy = None            # no-motion check: where the robot last made real progress
+        self.anchor_t = t_ros_start
 
     def on_cycle(self, t_ros: float):
         self.last_cycle = max(self.last_cycle, t_ros)
 
+    def _no_motion(self, sim: float, pose_xy) -> float | None:
+        """Seconds (sim) the robot has stayed within stuck_min_motion_m of one spot, or None if
+        the check is disabled or there is no pose yet."""
+        if pose_xy is None or self.c.get("stuck_no_motion_sim_s") is None:
+            return None
+        if self.anchor_xy is None or math.hypot(pose_xy[0] - self.anchor_xy[0],
+                                                pose_xy[1] - self.anchor_xy[1]) > float(self.c["stuck_min_motion_m"]):
+            self.anchor_xy, self.anchor_t = (pose_xy[0], pose_xy[1]), sim
+        return sim - self.anchor_t
+
     def step(self, wall: float, sim: float | None, coverage: float | None, planner_alive: bool,
-             dead_infra: list, pose_jump_m: float = 0.0):
-        """-> None (keep going) or (outcome, reason)."""
+             dead_infra: list, pose_jump_m: float = 0.0, pose_xy=None):
+        """-> None (keep going) or (outcome, reason). pose_xy: robot (x, y) in the map frame."""
         c = self.c
         if sim is not None and sim != self.last_clock:
             self.last_clock, self.last_clock_wall = sim, wall
@@ -155,10 +230,16 @@ class OutcomeMonitor:
             return None
         if sim - self.t0 > float(c["timeout_sim_s"]):
             return "timeout", f"sim time {sim - self.t0:.0f} s > timeout_sim_s {c['timeout_sim_s']}"
+        if self.idle:                    # idle baseline: the robot is meant to stand still with no planner
+            return None
         if not planner_alive:
             return "stuck", "planner process exited before the coverage target"
         if sim - self.last_cycle > float(c["stuck_no_cycle_sim_s"]):
             return "stuck", f"no planning cycle for {sim - self.last_cycle:.0f} s sim time"
+        still = self._no_motion(sim, pose_xy)
+        if still is not None and still > float(c["stuck_no_motion_sim_s"]):
+            return "stuck", (f"robot moved less than {c['stuck_min_motion_m']} m in {still:.0f} s sim time "
+                             f"while planning continued")
         return None
 
 
@@ -258,11 +339,9 @@ class Plan:
         self.nav2_params = os.path.join(REPO, self.common["nav2_params"])
         self.method_cfg_path = None
         self.params_path = None
-        if a.method not in ("none", "roadmap"):
+        if a.method != "none":
             self.method_cfg_path = os.path.join(REPO, "configs", "methods", f"{a.method}.yaml")
             self.params_path = os.path.join(self.run_dir, "params", f"{a.method}.yaml")
-        if a.method == "roadmap":
-            raise SystemExit("method `roadmap` has no config: the fallback was not triggered (Module 7)")
 
     # ----------------------------------------------------------- commands
     def sim_cmd(self):
@@ -306,8 +385,9 @@ class Plan:
                 "sync:=false", f"params:={self.slam_params}"]
 
     def nav2_cmd(self):
-        return ["ros2", "launch", "turtlebot4_navigation", "nav2.launch.py", "use_sim_time:=true",
-                f"params_file:={self.nav2_params}"]
+        # Composed Nav2 (one process), see harness/launch/nav2_composed.launch.py for why.
+        return ["ros2", "launch", os.path.join(REPO, "harness", "launch", "nav2_composed.launch.py"),
+                "use_sim_time:=true", f"params_file:={self.nav2_params}"]
 
     def recorder_cmd(self):
         return [sys.executable, os.path.join(REPO, "harness", "recorder.py"), "--out", self.run_dir,
@@ -335,7 +415,26 @@ class Plan:
         if m == "ariadne":
             return ["ros2", "launch", "ariadne_adapter", "ariadne.launch.py", f"params_file:={p}",
                     "use_sim_time:=true"]
+        if m == "roadmap":
+            return ["ros2", "launch", os.path.join(REPO, "harness", "launch", "roadmap.launch.py"),
+                    f"params_file:={p}", "use_sim_time:=true"]
         return None
+
+    def write_method_params(self) -> None:
+        """params/<method>.yaml (+ for roadmap, params/exploration.xml at the common replanning rate)."""
+        os.makedirs(os.path.dirname(self.params_path), exist_ok=True)
+        params = effective_params(self.a.method, load_yaml(self.method_cfg_path), self.common)
+        if self.a.method == "roadmap":
+            src = os.path.join(self._share("roadmap_explorer"), "xml", "exploration.xml")
+            dst = os.path.join(os.path.dirname(self.params_path), "exploration.xml")
+            if os.path.exists(src):
+                with open(src) as f:
+                    text = roadmap_bt_xml(f.read(), 1.0 / float(self.common["replan_period_s"]))
+                with open(dst, "w") as f:
+                    f.write(text)
+                _set_dotted(params["roadmap_explorer_node"]["ros__parameters"],
+                            "explorationBT.bt_xml_path", dst)
+        write_yaml(self.params_path, params)
 
     @staticmethod
     def _share(pkg):
@@ -585,16 +684,14 @@ def run(a) -> int:
     plan = Plan(a)
     common = plan.common
     if a.power_mode not in LAPTOP_MODES:
-        q = run_text(["nvpmodel", "-q"])
-        actual = parse_nvpmodel(q)
+        actual = current_power_mode()
         if actual != a.power_mode and not a.dry_run:
-            print(f"refusing to run: --power-mode {a.power_mode} but nvpmodel -q reports {actual!r}",
+            print(f"refusing to run: --power-mode {a.power_mode} but nvpmodel reports {actual!r}",
                   file=sys.stderr)
             return 1
     os.makedirs(os.path.join(plan.run_dir, "stdout"), exist_ok=True)
     if plan.params_path:
-        os.makedirs(os.path.dirname(plan.params_path), exist_ok=True)
-        write_yaml(plan.params_path, effective_params(a.method, load_yaml(plan.method_cfg_path), common))
+        plan.write_method_params()
     manifest = plan.manifest_start()
     mpath = os.path.join(plan.run_dir, "manifest.yaml")
     write_yaml(mpath, manifest)
@@ -648,7 +745,8 @@ def run(a) -> int:
         if a.method != "none":
             procs.start("planner", plan.planner_cmd())
 
-        om = OutcomeMonitor(common, t_ros_start if t_ros_start is not None else 0.0, time.time())
+        om = OutcomeMonitor(common, t_ros_start if t_ros_start is not None else 0.0, time.time(),
+                            idle=a.method == "none")
         idle_end = time.time() + float(a.duration) if a.method == "none" else None
         n_seen = 0
         planner_died = []
@@ -663,7 +761,9 @@ def run(a) -> int:
                 dead += [f"{n}/{d}" for d in died]
             planner_died += procs.died_nodes("planner")
             planner_alive = a.method == "none" or (procs.alive("planner") and not planner_died)
-            res = om.step(time.time(), mon.sim, mon.coverage, planner_alive, dead, mon.pose_jump())
+            jump = mon.pose_jump()         # also refreshes mon.last_pose (x, y, stamp)
+            res = om.step(time.time(), mon.sim, mon.coverage, planner_alive, dead, jump,
+                          mon.last_pose[:2] if mon.last_pose else None)
             if idle_end and res is None and time.time() >= idle_end:
                 res = ("idle", f"idle baseline, {a.duration:.0f} s wall")
             if res:

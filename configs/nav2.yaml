@@ -95,7 +95,10 @@ controller_server:
     #  yaw_goal_tolerance: 0.25
     #  stateful: True
     general_goal_checker:
-      stateful: True
+      # ExploreBench (2026-11-29, PROPOSED, team decision before prereg-v1): False (TB4 default True).
+      # A stateful checker keeps "xy reached" from an earlier goal, so a new unreachable frontier
+      # goal "succeeds" on heading alone and m-explore replans to it forever (nearest deadlock).
+      stateful: False
       plugin: "nav2_controller::SimpleGoalChecker"
       xy_goal_tolerance: 0.25
       yaw_goal_tolerance: 0.25
@@ -129,7 +132,7 @@ controller_server:
       xy_goal_tolerance: 0.25
       trans_stopped_velocity: 0.25
       short_circuit_trajectory_evaluation: True
-      stateful: True
+      stateful: False   # ExploreBench PROPOSED (TB4 default True): same reason as general_goal_checker
       critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
       BaseObstacle.scale: 0.02
       PathAlign.scale: 32.0
@@ -171,7 +174,11 @@ local_costmap:
         mark_threshold: 0
         observation_sources: scan
         scan:
-          topic: scan
+          # ExploreBench (2026-11-29): absolute /scan (TB4 default: relative `scan`, which
+          # turtlebot4_navigation's launch remaps from /<costmap>/scan). Same topic either way;
+          # needed for composed Nav2 (harness/launch/nav2_composed.launch.py), where launch remaps
+          # do not reach the costmap child nodes and the costmaps got no lidar at all.
+          topic: /scan
           max_obstacle_height: 2.0
           clearing: True
           marking: True
@@ -202,7 +209,11 @@ global_costmap:
         enabled: True
         observation_sources: scan
         scan:
-          topic: scan
+          # ExploreBench (2026-11-29): absolute /scan (TB4 default: relative `scan`, which
+          # turtlebot4_navigation's launch remaps from /<costmap>/scan). Same topic either way;
+          # needed for composed Nav2 (harness/launch/nav2_composed.launch.py), where launch remaps
+          # do not reach the costmap child nodes and the costmaps got no lidar at all.
+          topic: /scan
           max_obstacle_height: 2.0
           clearing: True
           marking: True
@@ -227,7 +238,10 @@ planner_server:
     planner_plugins: ["GridBased"]
     GridBased:
       plugin: "nav2_navfn_planner/NavfnPlanner"
-      tolerance: 0.5
+      # ExploreBench PROPOSED (TB4 default 0.5): with 0.5 NavFn plans to any free point within
+      # 0.5 m of an unreachable frontier goal, possibly the robot's own cell, and the controller
+      # reports success at once (nearest deadlock). 0.1 makes such goals abort, so they are blacklisted.
+      tolerance: 0.1
       use_astar: false
       allow_unknown: true
 

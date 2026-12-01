@@ -37,7 +37,7 @@ import h2_scaling  # noqa: E402
 import q1_quality  # noqa: E402
 import q2_compute  # noqa: E402
 import q3_tradeoff  # noqa: E402
-from load import load_idle, load_runs  # noqa: E402
+from load import load_idle, load_runs, primary_distance  # noqa: E402
 
 
 def clean(o):
@@ -103,8 +103,23 @@ def build(logs: str, out: str) -> dict:
         en.to_csv(os.path.join(out, "tables", "block_e_energy.csv"), index=False)
         p = q2_compute.figure(e, os.path.join(out, "fig_q2_latency.png"))
         numbers["figures"] += [os.path.basename(p)] if p else []
-        numbers["q3"] = q3_tradeoff.analyse(en)
-        numbers["figures"] += [os.path.basename(x) for x in q3_tradeoff.figures(en, numbers["q3"], out)]
+        # Preregistration Section 5 switch rule, decided from Block Q only: the Pareto figure and
+        # H3 use d_60 when more than half of Block Q is censored for d_95; d_95 is then secondary.
+        metric = primary_distance(valid)
+        qq = valid[valid["block"] == "Q"]
+        numbers["distance_metric"] = {
+            "primary": metric, "rule": "d_60 if > 50% of Block Q censored for d_95 (prereg Section 5)",
+            "block_q_censored_d95_fraction": float(qq["censored"].mean()) if len(qq) else None,
+            "block_q_censored_d60_fraction": float(qq["censored_60"].mean()) if len(qq) else None}
+        en_primary = en.assign(d=en[metric]) if len(en) else en
+        numbers["q3"] = q3_tradeoff.analyse(en_primary)
+        numbers["q3"]["distance_metric"] = metric
+        ylabel = "d_60 (m)" if metric == "d_60_or_total" else "d_95 (m)"
+        numbers["figures"] += [os.path.basename(x) for x in
+                               q3_tradeoff.figures(en_primary, numbers["q3"], out, ylabel=ylabel)]
+        if metric != "d_95_or_total" and len(en):
+            numbers["q3_d95_secondary"] = q3_tradeoff.analyse(en.assign(d=en["d_95_or_total"]))
+            numbers["q3_d95_secondary"]["distance_metric"] = "d_95_or_total"
         h2, cyc = h2_scaling.analyse(e)
         numbers["h2"] = h2
         p = h2_scaling.figure(cyc, h2, os.path.join(out, "fig_h2_scaling.png"), float(e["replan_period_s"].iloc[0]))

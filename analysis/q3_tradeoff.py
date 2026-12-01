@@ -24,8 +24,18 @@ from stats import bootstrap_ci, ratio_of_medians_ci
 
 # TEAM DECISION (docs/preregistration.md §2): sweep range, and the smallest realistic k_loco for a
 # TurtleBot-class base with its citation. Until K_LOCO_MIN is set, h3_supported stays None.
-K_LOCO_RANGE = (0.0, 30.0)
-K_LOCO_MIN = None
+# DECIDED (Shervan, 2026-12-01; docs/preregistration.md Section 9): k_loco = whole-robot energy per
+# metre. Source: Mokhtari et al. 2024, "Low-power Energy Management Module for Ambiently Powered
+# Robotic Swarms" (Univ. Antwerp / imec), TurtleBot3 Burger power model fitted to measured power
+# (Section V-D, MAPE 3.5%), recovery example in V-F: 1255 J and 145.3 s to drive from (10, -7) to
+# (-10, 7). Path length is between the straight line (24.4 m) and 145.3 s at the Burger's maximum
+# speed of 0.22 m/s (32.0 m), so 39.3-51.4 J/m; the smallest realistic value is the lower end.
+# Whole robot includes the TurtleBot3's own Raspberry Pi (not separable from the source), so it
+# slightly overlaps the compute energy in E_board (makes H3 a little easier to support; reported).
+# Haji Ali Mohamadi et al. 2025 (doi:10.1002/rob.22470) could not be accessed (paywall).
+# The sweep was widened from 0-30 to 0-60 J/m so K_LOCO_MIN is inside the break-even figure.
+K_LOCO_RANGE = (0.0, 60.0)
+K_LOCO_MIN = 39.3
 COLORS = {"nearest": "#4c72b0", "mrtsp": "#dd8452", "ariadne": "#55a868", "roadmap": "#c44e52"}
 
 
@@ -65,7 +75,7 @@ def analyse(en: pd.DataFrame) -> dict:
     return out
 
 
-def figures(en: pd.DataFrame, res: dict, out_dir: str) -> list:
+def figures(en: pd.DataFrame, res: dict, out_dir: str, ylabel: str = "d_95 (m)") -> list:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -89,7 +99,7 @@ def figures(en: pd.DataFrame, res: dict, out_dir: str) -> list:
                             label=f"{method}, {pm}")
         ax.set_title(mp)
         ax.set_xlabel("planner energy above idle (J)")
-        ax.set_ylabel("d_95 (m)")
+        ax.set_ylabel(ylabel)
     axes[0][-1].legend(fontsize=7)
     fig.suptitle("Q3: quality vs. energy (medians over poses, 95% bootstrap CI), Block E")
     fig.tight_layout()
@@ -113,6 +123,8 @@ def figures(en: pd.DataFrame, res: dict, out_dir: str) -> list:
                     lo, hi = b["k_star_ci"]
                     if lo is not None and hi is not None:
                         ax.axvspan(max(lo, k[0]), min(hi, k[-1]), color=COLORS.get(method), alpha=0.08)
+            if K_LOCO_MIN is not None:
+                ax.axvline(K_LOCO_MIN, color="black", ls="--", lw=1, label="K_LOCO_MIN" if i == 0 and j == len(maps) - 1 else None)
             ax.set_title(f"{mp}, {pm}", fontsize=9)
             ax.set_xlabel("k_loco (J/m)")
             ax.set_ylabel("E_mission (J)")

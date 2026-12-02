@@ -54,6 +54,9 @@ def per_run_energy(runs: pd.DataFrame, idle: pd.DataFrame) -> pd.DataFrame:
         p_idle, ids = match_idle(t0, t1, r["power_mode"], idle)
         rows.append({"run_id": r["run_id"], "method": r["method"], "map": r["map"], "pose": r["pose"],
                      "power_mode": r["power_mode"], "d": r["d_95_or_total"], "censored": r["censored"],
+                     # both distances, for the preregistration Section 5 switch rule (make_figures.py)
+                     "d_95_or_total": r["d_95_or_total"], "d_60_or_total": r["d_60_or_total"],
+                     "censored_60": r["censored_60"],
                      "energy_board_J": e["energy_board_J"], "window_s": e["energy_window_s"],
                      "power_idle_W": p_idle, "idle_ids": ",".join(ids),
                      "energy_above_idle_J": e["energy_board_J"] - p_idle * (t1 - t0) if np.isfinite(p_idle) else np.nan,

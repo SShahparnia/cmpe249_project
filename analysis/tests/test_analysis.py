@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 import fake_logs  # noqa: E402
 import make_figures  # noqa: E402
+import q3_tradeoff  # noqa: E402
 import stats  # noqa: E402
 
 
@@ -105,7 +106,8 @@ class TestPipeline(unittest.TestCase):
         self.assertTrue(be["mrtsp"]["break_even_exists"])
         self.assertIsNotNone(be["mrtsp"]["k_star_J_per_m"])
         self.assertEqual(be["mrtsp"]["n_pairs"], 5)
-        self.assertIsNone(be["mrtsp"]["h3_supported"])     # K_LOCO_MIN not set yet
+        self.assertIsInstance(be["mrtsp"]["h3_supported"], bool)   # K_LOCO_MIN is set
+        self.assertEqual(self.numbers["q3"]["k_loco_min_J_per_m"], q3_tradeoff.K_LOCO_MIN)
 
     def test_h2_slopes(self):
         h2 = self.numbers["h2"]

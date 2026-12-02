@@ -2,5 +2,6 @@
 # which the ROS container / Jetson already have (python3-numpy, python3-yaml).
 numpy
 pyyaml
+pandas       # load.py, h2_scaling.py (Ubuntu: python3-pandas)
 matplotlib   # coverage.py --overlay, figures
 pytest       # python -m pytest analysis/tests

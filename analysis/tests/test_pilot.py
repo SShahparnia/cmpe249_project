@@ -65,6 +65,16 @@ class TestPilotPipeline(unittest.TestCase):
         res = sample_size.analyse(runs)
         self.assertEqual(res["methods"]["mrtsp"]["n_censored"], 1)
 
+    def test_primary_distance_switch_rule(self):
+        """Preregistration Section 5: d_60 replaces d_95 when > half of Block Q is censored."""
+        import pandas as pd
+        q = lambda cens: pd.DataFrame({"block": ["Q"] * 4 + ["E"] * 4,
+                                       "censored": cens + [True] * 4})
+        self.assertEqual(load.primary_distance(q([True, True, False, False])), "d_95_or_total")   # exactly half
+        self.assertEqual(load.primary_distance(q([True, True, True, False])), "d_60_or_total")
+        self.assertEqual(load.primary_distance(q([False] * 4)), "d_95_or_total")      # Block E ignored
+        self.assertEqual(load.primary_distance(pd.DataFrame({"block": ["E"], "censored": [True]})), "d_95_or_total")
+
     def test_decision_rule(self):
         fake_logs.make_block(self.logs, "P", poses=range(3), noise=0.02)
         res = sample_size.analyse(load.load_runs(self.logs, "P"))

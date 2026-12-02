@@ -47,6 +47,7 @@ FREE_MAX = 0      # 0 <= value <= FREE_MAX is free
 OCC_MIN = 65      # value >= OCC_MIN is occupied; -1 is unknown, 1..64 counts as unknown
 
 COVERAGE_TARGET = 0.95
+SECONDARY_TARGET = 0.60        # d_60 / t_60 (preregistration Section 5 switch rule)
 MIN_STEP_M = 0.01             # path-length jitter filter (instructions.md 12)
 DEFAULT_OSC_THRESHOLD_M = 1.0 # placeholder; fixed in the pilot (Module 17), frozen in Module 18
 NAV2_RESOLVED = (4, 6)        # action_msgs/GoalStatus: SUCCEEDED, ABORTED
@@ -325,6 +326,8 @@ def evaluate_run(run_dir: str, maps_dir: str = "maps",
     c_arr = np.array([r[2] for r in rows])
 
     t95, d95 = first_crossing(t_arr, c_arr, d_arr) if len(rows) else (None, None)
+    # Secondary threshold (preregistration Sections 2 and 5: the d_60 switch rule)
+    t60, d60 = first_crossing(t_arr, c_arr, d_arr, SECONDARY_TARGET) if len(rows) else (None, None)
 
     goals = read_csv_columns(os.path.join(run_dir, "goals.csv"))
     nav = read_csv_columns(os.path.join(run_dir, "nav2_results.csv"))
@@ -343,6 +346,8 @@ def evaluate_run(run_dir: str, maps_dir: str = "maps",
     summary = {
         "t_95": None if t95 is None else t95 - t0,
         "d_95": d95,
+        "t_60": None if t60 is None else t60 - t0,
+        "d_60": d60,
         "final_coverage": float(c_arr[-1]) if len(c_arr) else None,
         "total_distance_m": float(cum[-1]) if len(cum) else 0.0,
         "total_time_s": t_end - t0,

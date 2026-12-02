@@ -26,6 +26,7 @@ VERIFY: the exact `colcon` invocation once Module 3's workspace layout is settle
 | nearest | `m-explore-ros2-timing.patch` | `Explore::makePlan`, right before `search_.searchFrom` | after the goal is chosen and the blacklist check passed, before the "same goal" early return and before `async_send_goal` | frontier clusters after the size filter |
 | mrtsp | `frontier_exploration_ros2-timing.patch` | `try_send_next_goal`, right before `get_frontier_snapshot`; also `consider_preempt_active_goal`, right before its `get_frontier_snapshot` | after `select_frontier_sequence`, before `send_frontier_goal` (or before the replacement is requested) | clusters after suppression filtering |
 | ariadne | `ARiADNE-ROS-Planner-timing.patch` | `Runner.run`, right before `check_valid_node` / `update_planning_state` | after the next waypoint is popped, before `/way_point` is published | **frontier cells** in the local updating window (`agent.frontier`), not clusters |
+| roadmap | `roadmap-explorer-timing.patch` (2026-11-29, builds on Humble, `-Werror`) | `SearchForFrontiersBT::tick`, before the frontier search (times stored on the BT blackboard) | `OptimizeFullPathBT::tick`, after the goal is chosen and its path refined, before `SendNav2Goal` | frontiers in the current search radius (clusters) |
 
 ## Known limits (decide in review)
 
@@ -55,3 +56,4 @@ Each patch is reviewed by a second team member and confirmed to be timing-only.
 | `m-explore-ros2-timing.patch` | TODO | | | |
 | `frontier_exploration_ros2-timing.patch` | TODO | | | |
 | `ARiADNE-ROS-Planner-timing.patch` | TODO | | | |
+| `roadmap-explorer-timing.patch` | TODO | | | |

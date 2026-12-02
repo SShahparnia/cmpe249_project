@@ -7,6 +7,39 @@ CMPE 249, Fall 2026
 **Track:** System (primary), Deployment (secondary)
 **Repository:** https://github.com/SShahparnia/cmpe249_project
 
+> **DRAFT for team review (2026-11-29).** Section 0 records how the plan changed after the TA's feedback and what the repository now implements. Sections 1 to 3 below are the original submission, kept unchanged for the record; where they disagree with Section 0, Section 0 is the current plan.
+
+## 0. Revised plan (after TA feedback)
+
+### 0.1 What the TA asked for
+
+The TA's feedback on the original submission: ground the proposal in a concrete survey of 5 to 10 recent (last 1 to 3 years) exploration and navigation papers or systems; reduce the emphasis on about 1,300 runs in favour of a smaller, better-designed study; focus on one systems question, namely when information-aware exploration improves coverage and path efficiency enough to justify its extra computation and energy on a Jetson Orin Nano; compare nearest-frontier with one or two representative information-aware methods on a few structurally different maps; report the exploration-quality vs. compute/energy Pareto trade-off; and reproduce the selected baselines, tied to specific papers or open-source implementations, before scaling up.
+
+### 0.2 How the plan changed
+
+| TA point | Original plan (Sections 1 to 3) | Revised plan | Where in the repo |
+|---|---|---|---|
+| Literature grounding | 4 citations plus the method sources | 10 surveyed works from 2023 to 2026, used to motivate each claim | `docs/LITERATURE_SURVEY.md` |
+| Research question | RQ1 to RQ5 over four strategies and a λ sweep | One systems question: is the extra compute and energy of information-aware exploration worth its path and coverage gain on a Jetson Orin Nano? Tested as H1 (path efficiency), H2 (decision time vs. frontier count and power mode) and H3 (energy break-even, Pareto) | `docs/preregistration.md` Section 1 |
+| Methods | Our own `exploration_node` with four scoring plugins (S0 random, S1 nearest, S2 max-gain, S3 cost-utility with a λ sweep) | Three published open-source planners, pinned to one commit each: `nearest` (m-explore-ros2, `gain_scale` 0), `mrtsp` (frontier_exploration_ros2, MRTSP ordering), `ariadne` (ARiADNE-ROS-Planner, learned attention policy); `roadmap-explorer` as the fallback if ARiADNE fails. **Fallback triggered (PROPOSED 2026-11-29, team to sign):** ARiADNE passed its paper test and ran on the Jetson, but in our stack it ends exploration early from 2 of 3 start poses (pre-set rule: 2 of 3 runs reach 80%), so the third method is `roadmap` (roadmap-explorer, FIT-SLAM 2 roadmap with TSP ordering) | `methods/`, `docs/baseline_provenance.md` |
+| Baseline reproduction | Not planned | Each baseline is reproduced against its published numbers before the main study: nearest and MRTSP on the shared exploration benchmark (done; nearest within one SD of the published distance and time); ARiADNE against its paper (done: 1151.6 vs. 1204, −4.4%) and in our stack (failed, see above); roadmap-explorer's demo in our stack (runs; benchmark comparison TODO) | `docs/benchmark_runs.md`, `docs/ariadne_log.md` |
+| Environments | 5 worlds (2 AWS, 3 procedurally generated) | 3 structurally different maps: `m1_house` (AWS small house), `m2_office` (our corridor-and-rooms generator), `m3_warehouse` (AWS small warehouse); `m2_office_2x` only for the scaling ablation | `maps/` |
+| Sample size | 20 seeds per cell, about 1,330 runs | Number of start poses chosen from a pilot (Block P) with a power analysis, then frozen in the pre-registration; paired tests over start poses | `analysis/sample_size.py`, `docs/preregistration.md` |
+| Main result | Coverage curves per strategy | Pareto plot per map: path to 95% coverage (`d_95`) vs. planner energy above idle on the Jetson, at the low and high power modes. Pre-set rule: if more than half of the Block Q runs never reach 95% (deadlocks are frequent in the pilots), the plot uses `d_60` | `analysis/q3_tradeoff.py`, `docs/preregistration.md` |
+
+### 0.3 Platform as built
+
+- **Simulation:** Ubuntu 22.04, ROS 2 Humble, Ignition Gazebo Fortress, TurtleBot 4, `slam_toolbox` (async) and Nav2, with identical SLAM and Nav2 parameters for every method (`docs/common_rules.md`). Humble replaces the originally planned Jazzy so that the sim machines and the Jetson run the same ROS distribution and package versions (`docs/sim_setup.md`).
+- **Jetson:** Orin Nano 8 GB on JetPack 7 (L4T R39.2, Ubuntu 24.04), as planned in Section 3. ROS 2 Humble has no Ubuntu 24.04 packages, so SLAM, Nav2, the planner, the recorder and the power logger run in a Humble container with host networking (`docker/jetson/`, `scripts/jetson/ros.sh`), matching Section 3's plan to deploy from a reproducible container image.
+- **Power modes:** the board as configured offers **7W** and **15W** (`nvpmodel` IDs 1 and 0); the 25 W mode in Section 3 needs the Super configuration, which is not enabled. Block E uses 7W and 15W.
+- **Sensors and speed:** camera removed, lidar at 10 Hz (the real RPLIDAR A1 rate) and hazard sensors at 10 Hz on every sim machine; this lets the CPU-rendered sim run at about real time (RTF 0.99 instead of 0.29), so planners get no extra sim time per second of computation (`docs/common_rules.md`).
+- **Shared stack settings:** Nav2 goal tolerance 0.1 m and non-stateful goal checkers (fix observed deadlocks), SLAM loop closure off (false closures in the office map), Nav2 run composed in one process (keeps the PC-Jetson link stable at real time). Same for every method (`docs/preregistration.md` Section 9).
+- **Power measurement:** the INA3221 rails (`VDD_IN`, `VDD_CPU_GPU_CV`, `VDD_SOC`) read directly from sysfs at about 9.5 Hz, in place of `tegrastats` (`harness/power_logger.py`, `docs/jetson_setup.md`).
+
+### 0.4 What is unchanged
+
+Hardware-in-the-loop for the embedded results (Gazebo on the workstation, the full ROS stack on the Jetson); ground-truth coverage extracted from the world geometry and unit-tested; paired non-parametric tests with Holm correction, bootstrap confidence intervals and effect sizes; pre-registration before the main runs; failure modes (deadlock, timeout, invalid runs) reported, not discarded; the team's maintainer split and the use of Claude Code described in Section 3.
+
 ## 1. Problem Formulation
 
 ### 1.1 Domain problem

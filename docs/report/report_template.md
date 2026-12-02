@@ -45,11 +45,11 @@ Three planners behind one harness, each the authors' or a maintained implementat
 
 | map | MRTSP vs nearest: median Δd_95 (95% CI) | rel. | Holm p | ARiADNE vs nearest: median Δd_95 (95% CI) | rel. | Holm p |
 |-----|----|----|----|----|----|----|
-| M1 house | {{q1.mrtsp.m1_house.median_diff|f1}} m ({{q1.mrtsp.m1_house.ci_low|f1}}, {{q1.mrtsp.m1_house.ci_high|f1}}) | {{q1.mrtsp.m1_house.median_rel|pct}} | {{q1.mrtsp.m1_house.p_holm|p}} | {{q1.ariadne.m1_house.median_diff|f1}} m ({{q1.ariadne.m1_house.ci_low|f1}}, {{q1.ariadne.m1_house.ci_high|f1}}) | {{q1.ariadne.m1_house.median_rel|pct}} | {{q1.ariadne.m1_house.p_holm|p}} |
-| M2 office | {{q1.mrtsp.m2_office.median_diff|f1}} m ({{q1.mrtsp.m2_office.ci_low|f1}}, {{q1.mrtsp.m2_office.ci_high|f1}}) | {{q1.mrtsp.m2_office.median_rel|pct}} | {{q1.mrtsp.m2_office.p_holm|p}} | {{q1.ariadne.m2_office.median_diff|f1}} m ({{q1.ariadne.m2_office.ci_low|f1}}, {{q1.ariadne.m2_office.ci_high|f1}}) | {{q1.ariadne.m2_office.median_rel|pct}} | {{q1.ariadne.m2_office.p_holm|p}} |
-| M3 warehouse | {{q1.mrtsp.m3_warehouse.median_diff|f1}} m ({{q1.mrtsp.m3_warehouse.ci_low|f1}}, {{q1.mrtsp.m3_warehouse.ci_high|f1}}) | {{q1.mrtsp.m3_warehouse.median_rel|pct}} | {{q1.mrtsp.m3_warehouse.p_holm|p}} | {{q1.ariadne.m3_warehouse.median_diff|f1}} m ({{q1.ariadne.m3_warehouse.ci_low|f1}}, {{q1.ariadne.m3_warehouse.ci_high|f1}}) | {{q1.ariadne.m3_warehouse.median_rel|pct}} | {{q1.ariadne.m3_warehouse.p_holm|p}} |
+| M1 house | {{q1.mrtsp.m1_house.median_diff|f1}} m ({{q1.mrtsp.m1_house.ci_low|f1}}, {{q1.mrtsp.m1_house.ci_high|f1}}) | {{q1.mrtsp.m1_house.median_rel|pct}} | {{q1.mrtsp.m1_house.p_holm|p}} | {{q1.roadmap.m1_house.median_diff|f1}} m ({{q1.roadmap.m1_house.ci_low|f1}}, {{q1.roadmap.m1_house.ci_high|f1}}) | {{q1.roadmap.m1_house.median_rel|pct}} | {{q1.roadmap.m1_house.p_holm|p}} |
+| M2 office | {{q1.mrtsp.m2_office.median_diff|f1}} m ({{q1.mrtsp.m2_office.ci_low|f1}}, {{q1.mrtsp.m2_office.ci_high|f1}}) | {{q1.mrtsp.m2_office.median_rel|pct}} | {{q1.mrtsp.m2_office.p_holm|p}} | {{q1.roadmap.m2_office.median_diff|f1}} m ({{q1.roadmap.m2_office.ci_low|f1}}, {{q1.roadmap.m2_office.ci_high|f1}}) | {{q1.roadmap.m2_office.median_rel|pct}} | {{q1.roadmap.m2_office.p_holm|p}} |
+| M3 warehouse | {{q1.mrtsp.m3_warehouse.median_diff|f1}} m ({{q1.mrtsp.m3_warehouse.ci_low|f1}}, {{q1.mrtsp.m3_warehouse.ci_high|f1}}) | {{q1.mrtsp.m3_warehouse.median_rel|pct}} | {{q1.mrtsp.m3_warehouse.p_holm|p}} | {{q1.roadmap.m3_warehouse.median_diff|f1}} m ({{q1.roadmap.m3_warehouse.ci_low|f1}}, {{q1.roadmap.m3_warehouse.ci_high|f1}}) | {{q1.roadmap.m3_warehouse.median_rel|pct}} | {{q1.roadmap.m3_warehouse.p_holm|p}} |
 
-Censored pairs (timeout or stuck, total distance used): MRTSP M1 {{q1.mrtsp.m1_house.n_censored|int}}, M2 {{q1.mrtsp.m2_office.n_censored|int}}, M3 {{q1.mrtsp.m3_warehouse.n_censored|int}}; ARiADNE M1 {{q1.ariadne.m1_house.n_censored|int}}, M2 {{q1.ariadne.m2_office.n_censored|int}}, M3 {{q1.ariadne.m3_warehouse.n_censored|int}}.
+Censored pairs (timeout or stuck, total distance used): MRTSP M1 {{q1.mrtsp.m1_house.n_censored|int}}, M2 {{q1.mrtsp.m2_office.n_censored|int}}, M3 {{q1.mrtsp.m3_warehouse.n_censored|int}}; ARiADNE M1 {{q1.roadmap.m1_house.n_censored|int}}, M2 {{q1.roadmap.m2_office.n_censored|int}}, M3 {{q1.roadmap.m3_warehouse.n_censored|int}}.
 
 TODO: interpretation (H1 per map and method).
 
@@ -57,11 +57,11 @@ TODO: interpretation (H1 per map and method).
 
 ![Figure 3: decision latency](../../analysis/out/fig_q2_latency.png)
 
-| method | p95 latency, M1, 7W | p95 latency, M1, MAXN_SUPER | deadline misses, M1, 7W | energy above idle, M1, 7W |
+| method | p95 latency, M1, 7W | p95 latency, M1, 15W | deadline misses, M1, 7W | energy above idle, M1, 7W |
 |--------|----|----|----|----|
-| nearest | {{q2.nearest.m1_house.7W.latency_p95_s|ms}} | {{q2.nearest.m1_house.MAXN_SUPER.latency_p95_s|ms}} | {{q2.nearest.m1_house.7W.deadline_miss_rate|pct}} | {{q2.nearest.m1_house.7W.energy_above_idle_J_median|f0}} J |
-| mrtsp | {{q2.mrtsp.m1_house.7W.latency_p95_s|ms}} | {{q2.mrtsp.m1_house.MAXN_SUPER.latency_p95_s|ms}} | {{q2.mrtsp.m1_house.7W.deadline_miss_rate|pct}} | {{q2.mrtsp.m1_house.7W.energy_above_idle_J_median|f0}} J |
-| ariadne | {{q2.ariadne.m1_house.7W.latency_p95_s|ms}} | {{q2.ariadne.m1_house.MAXN_SUPER.latency_p95_s|ms}} | {{q2.ariadne.m1_house.7W.deadline_miss_rate|pct}} | {{q2.ariadne.m1_house.7W.energy_above_idle_J_median|f0}} J |
+| nearest | {{q2.nearest.m1_house.7W.latency_p95_s|ms}} | {{q2.nearest.m1_house.15W.latency_p95_s|ms}} | {{q2.nearest.m1_house.7W.deadline_miss_rate|pct}} | {{q2.nearest.m1_house.7W.energy_above_idle_J_median|f0}} J |
+| mrtsp | {{q2.mrtsp.m1_house.7W.latency_p95_s|ms}} | {{q2.mrtsp.m1_house.15W.latency_p95_s|ms}} | {{q2.mrtsp.m1_house.7W.deadline_miss_rate|pct}} | {{q2.mrtsp.m1_house.7W.energy_above_idle_J_median|f0}} J |
+| ariadne | {{q2.roadmap.m1_house.7W.latency_p95_s|ms}} | {{q2.roadmap.m1_house.15W.latency_p95_s|ms}} | {{q2.roadmap.m1_house.7W.deadline_miss_rate|pct}} | {{q2.roadmap.m1_house.7W.energy_above_idle_J_median|f0}} J |
 
 (Full table for every map: `analysis/out/tables/block_e_energy.csv`.)
 
@@ -69,13 +69,13 @@ TODO: interpretation (H1 per map and method).
 
 ![Figure 4: latency vs. n_frontiers](../../analysis/out/fig_h2_scaling.png)
 
-Log-log slope of latency on `n_frontiers` (95% cluster-bootstrap CI), low power mode: nearest {{h2.nearest.7W.slope|f2}} ({{h2.nearest.7W.ci_low|f2}}, {{h2.nearest.7W.ci_high|f2}}), MRTSP {{h2.mrtsp.7W.slope|f2}} ({{h2.mrtsp.7W.ci_low|f2}}, {{h2.mrtsp.7W.ci_high|f2}}), ARiADNE {{h2.ariadne.7W.slope|f2}} ({{h2.ariadne.7W.ci_low|f2}}, {{h2.ariadne.7W.ci_high|f2}}). `n_frontiers` counts clusters for nearest and MRTSP and frontier cells for ARiADNE, so slopes are compared within a method.
+Log-log slope of latency on `n_frontiers` (95% cluster-bootstrap CI), low power mode: nearest {{h2.nearest.7W.slope|f2}} ({{h2.nearest.7W.ci_low|f2}}, {{h2.nearest.7W.ci_high|f2}}), MRTSP {{h2.mrtsp.7W.slope|f2}} ({{h2.mrtsp.7W.ci_low|f2}}, {{h2.mrtsp.7W.ci_high|f2}}), ARiADNE {{h2.roadmap.7W.slope|f2}} ({{h2.roadmap.7W.ci_low|f2}}, {{h2.roadmap.7W.ci_high|f2}}). `n_frontiers` counts clusters for nearest and MRTSP and frontier cells for ARiADNE, so slopes are compared within a method.
 
 ### 5.4 Q3: the trade-off
 
 ![Figure 5: mission energy vs. k_loco](../../analysis/out/fig_q3_break_even.png)
 
-Break-even `k*` on M1 at 7W: MRTSP {{q3.break_even.m1_house.7W.mrtsp.k_star_J_per_m|f2}} J/m (CI {{q3.break_even.m1_house.7W.mrtsp.k_star_ci.0|f2}} to {{q3.break_even.m1_house.7W.mrtsp.k_star_ci.1|f2}}), ARiADNE {{q3.break_even.m1_house.7W.ariadne.k_star_J_per_m|f2}} J/m. Information-aware selection pays off when the robot's locomotion cost exceeds `k*`; a negative `k*` means it also used less board energy, so it wins at any `k_loco` (MRTSP dominates on M1 at 7W: {{q3.break_even.m1_house.7W.mrtsp.dominates}}). TODO: compare with the cited `k_loco` range for a TurtleBot-class base.
+Break-even `k*` on M1 at 7W: MRTSP {{q3.break_even.m1_house.7W.mrtsp.k_star_J_per_m|f2}} J/m (CI {{q3.break_even.m1_house.7W.mrtsp.k_star_ci.0|f2}} to {{q3.break_even.m1_house.7W.mrtsp.k_star_ci.1|f2}}), ARiADNE {{q3.break_even.m1_house.7W.roadmap.k_star_J_per_m|f2}} J/m. Information-aware selection pays off when the robot's locomotion cost exceeds `k*`; a negative `k*` means it also used less board energy, so it wins at any `k_loco` (MRTSP dominates on M1 at 7W: {{q3.break_even.m1_house.7W.mrtsp.dominates}}). TODO: compare with the cited `k_loco` range for a TurtleBot-class base.
 
 ## 6. Threats to validity
 

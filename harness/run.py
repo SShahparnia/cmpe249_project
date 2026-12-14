@@ -363,12 +363,14 @@ class Plan:
         if self.a.sim_ssh:
             remote_repo = self.a.sim_repo or REPO
             # setsid makes the launch its own process group; its id goes to a pid file so
-            # remote_stop_cmd() can signal exactly that group.
+            # remote_stop_cmd() can signal exactly that group. The setup chain must end with
+            # ';' before setsid: '&&' binds tighter than '&', so 'a && setsid x &' would
+            # background the whole chain in a subshell and $! would be that subshell's pid.
             inner = (f"cd {shlex.quote(remote_repo)} && source scripts/ros_env.sh && "
                      + ("export LIBGL_ALWAYS_SOFTWARE=1 && " if self.a.software_gl else "")
-                     + f"export EB_RUN_ID={self.run_id} && setsid "
+                     + f"export EB_RUN_ID={self.run_id} || exit 1; setsid "
                      + " ".join(shlex.quote(c.replace(REPO, remote_repo)) for c in cmd)
-                     + f" & echo $! > {self.remote_pidfile()} && wait")
+                     + f" & echo $! > {self.remote_pidfile()}; wait")
             return ["ssh", "-tt", self.a.sim_ssh, f"bash -lc {shlex.quote(inner)}"]
         return cmd
 
@@ -386,9 +388,13 @@ class Plan:
 
     def remote_stop_cmd(self):
         f = self.remote_pidfile()
-        inner = (f"test -f {f} || exit 0; g=$(cat {f}); kill -INT -- -$g 2>/dev/null; "
+        # Backstop: every process of this run carries EB_RUN_ID in its environment; kill any
+        # that survived the group signal (e.g. a launch that left its process group).
+        stray = (f"for e in /proc/[0-9]*/environ; do grep -qsaxF EB_RUN_ID={self.run_id} "
+                 f"<(tr '\\0' '\\n' < $e) && kill -KILL ${{e//[^0-9]/}}; done 2>/dev/null")
+        inner = (f"if test -f {f}; then g=$(cat {f}); kill -INT -- -$g 2>/dev/null; "
                  f"for i in $(seq 10); do kill -0 -- -$g 2>/dev/null || break; sleep 1; done; "
-                 f"kill -KILL -- -$g 2>/dev/null; rm -f {f}; true")
+                 f"kill -KILL -- -$g 2>/dev/null; rm -f {f}; fi; {stray}; true")
         return ["ssh", self.a.sim_ssh, f"bash -c {shlex.quote(inner)}"]
 
     def slam_cmd(self):

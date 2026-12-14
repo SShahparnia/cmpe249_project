@@ -16,6 +16,9 @@ roadmap_explorer_node:
     localisation_only_mode: false
     explorationBT:
       localisation_only_mode: false
+      # ExploreBench Part 2 (2026-12-13, deviation D2): BT tick 1000 ms (package 70 ms) = the common
+      # 1 s replan period. Every tick re-sent the active goal on Nav2's goal_update topic (~14 Hz).
+      bt_sleep_ms: 1000
     # costAssigner.CountBasedGain stays at the package values (max_camera_depth 2.0, camera_fov 1.04):
     # it is the frontier-scoring heuristic (unknown cells within 2 m of a frontier), not the robot's
     # sensor. 12.0 (our lidar range) crashed the server at start (2026-11-29): its one-time

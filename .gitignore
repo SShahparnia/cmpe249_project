@@ -24,3 +24,6 @@ CLAUDE.local.md
 .venv/
 laptop_setup_*.log
 logs_diag/
+logs_fix/
+logs_verify/
+configs/diag/

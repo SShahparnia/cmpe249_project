@@ -1,0 +1,52 @@
+diff --git a/roadmap_explorer/include/roadmap_explorer/Nav2Interface.hpp b/roadmap_explorer/include/roadmap_explorer/Nav2Interface.hpp
+index 6b8b373..36f3bd4 100644
+--- a/roadmap_explorer/include/roadmap_explorer/Nav2Interface.hpp
++++ b/roadmap_explorer/include/roadmap_explorer/Nav2Interface.hpp
+@@ -126,6 +126,9 @@ protected:
+ 
+   typename rclcpp_action::ClientGoalHandle<ActionT>::SharedPtr current_goal_handle_;
+   bool shutting_down_ = false;
++  // ExploreBench: last goal sent to Nav2, so an unchanged goal is not re-published as a goal update
++  geometry_msgs::msg::Point last_sent_goal_;
++  bool has_last_sent_goal_ = false;
+ 
+   std::shared_ptr<nav2_util::LifecycleNode> node_;
+ };
+diff --git a/roadmap_explorer/src/Nav2Interface.cpp b/roadmap_explorer/src/Nav2Interface.cpp
+index 5b2fa47..1088c11 100644
+--- a/roadmap_explorer/src/Nav2Interface.cpp
++++ b/roadmap_explorer/src/Nav2Interface.cpp
+@@ -20,6 +20,7 @@
+ */
+ 
+ 
++#include <cmath>
+ #include "roadmap_explorer/Nav2Interface.hpp"
+ 
+ namespace roadmap_explorer
+@@ -225,6 +226,8 @@ bool Nav2Interface<ActionT>::sendGoal(geometry_msgs::msg::PoseStamped & pose)
+   std::lock_guard<std::mutex> lock2(this->nav2Clientlock_);
+   auto nav2_goal_ = std::make_shared<typename ActionT::Goal>();
+   nav2_goal_->pose = goal_pose;
++  last_sent_goal_ = goal_pose.pose.position;
++  has_last_sent_goal_ = true;
+   nav2_goal_->behavior_tree = parameterInstance.getValue<std::string>("explorationBT.nav2_bt_xml");
+   this->nav2Client_->async_send_goal(*nav2_goal_, this->nav2_goal_options_);
+   return true;
+@@ -236,7 +239,16 @@ void Nav2Interface<ActionT>::sendUpdatedGoal(geometry_msgs::msg::PoseStamped pos
+   std::lock_guard<std::recursive_mutex> lock(goal_state_mutex_);
+   pose.header.stamp = node_->get_clock()->now();
+   if (isGoalActive()) {
++    // ExploreBench: do not re-publish an unchanged goal (same rule as the other methods: a goal
++    // within 1 cm is not re-sent). Every update makes Nav2's GoalUpdated condition true, which
++    // skips all recovery behaviours, so a robot pinned at a wall was never backed out.
++    if (has_last_sent_goal_ && std::hypot(pose.pose.position.x - last_sent_goal_.x,
++      pose.pose.position.y - last_sent_goal_.y) < 0.01)
++    {
++      return;
++    }
+     LOG_INFO("Updated goal being sent to nav2");
++    last_sent_goal_ = pose.pose.position;
+     updated_goal_publisher_->publish(pose);
+   } else {
+     LOG_ERROR("There is no ongoing goal. What are you re-planning?");

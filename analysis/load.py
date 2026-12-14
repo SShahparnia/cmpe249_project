@@ -33,7 +33,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
 METHOD_ORDER = ["nearest", "mrtsp", "ariadne", "roadmap"]
-MAP_ORDER = ["m1_house", "m2_office", "m3_warehouse", "m2_office_2x"]
+MAP_ORDER = ["m1_house", "m2_office", "m3_warehouse", "m3_warehouse_lf", "m2_office_2x"]
 
 
 def _yaml(path):

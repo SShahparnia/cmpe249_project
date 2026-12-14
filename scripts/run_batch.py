@@ -71,15 +71,35 @@ def git_user():
         return "?"
 
 
+BASE_DOMAIN_ID = 49   # scripts/ros_env.sh
+
+
+def slot_env(environ, slot) -> dict:
+    """Environment for one parallel batch. Slot k gets its own DDS domain and Gazebo transport
+    partition, so k sims on one machine never see each other's topics or services. No slot:
+    the environment as it is (single batch, as before)."""
+    env = dict(environ)
+    if slot is None:
+        return env
+    if not 0 <= slot <= 50:
+        raise SystemExit("--slot must be in 0..50 (ROS_DOMAIN_ID stays <= 101)")
+    env["ROS_DOMAIN_ID"] = str(BASE_DOMAIN_ID + slot)
+    env["IGN_PARTITION"] = f"eb_slot{slot}"
+    env["GZ_PARTITION"] = f"eb_slot{slot}"
+    return env
+
+
 class Batch:
     def __init__(self, a, passthrough):
         self.a, self.passthrough = a, passthrough
         os.makedirs(a.logs_dir, exist_ok=True)
         self.log_path = os.path.join(a.logs_dir, f"batch_{dt.date.today().strftime('%Y%m%d')}.log")
         self.who = a.who or git_user()
+        self.env = slot_env(os.environ, a.slot)
+        self.tag = f"[slot {a.slot}] " if a.slot is not None else ""
 
     def log(self, text):
-        line = f"{dt.datetime.now().isoformat(timespec='seconds')} {text}"
+        line = f"{dt.datetime.now().isoformat(timespec='seconds')} {self.tag}{text}"
         print(line, flush=True)
         with open(self.log_path, "a") as f:
             f.write(line + "\n")
@@ -92,9 +112,12 @@ class Batch:
             self.log(f"DRY {' '.join(cmd)}")
             return None, "dry-run"
         before = set(os.listdir(self.a.logs_dir))
-        subprocess.call(cmd)
+        subprocess.call(cmd, env=self.env)
+        # Only this row's run folder: parallel batches (--slot) write new folders into the same logs/.
+        prefix = f"{r['block']}_{r['method']}_{r['map']}_p{int(r['pose']):02d}_{r['power_mode']}_"
         new = sorted(set(os.listdir(self.a.logs_dir)) - before)
-        new = [n for n in new if os.path.isfile(os.path.join(self.a.logs_dir, n, "manifest.yaml"))]
+        new = [n for n in new if n.startswith(prefix)
+               and os.path.isfile(os.path.join(self.a.logs_dir, n, "manifest.yaml"))]
         if not new:
             return None, "invalid"
         run_id = new[-1]
@@ -155,6 +178,9 @@ def main(argv=None) -> int:
     ap.add_argument("--who", help="name for docs/run_log.md (default: git user.name)")
     ap.add_argument("--run-log", default=os.path.join(REPO, "docs", "run_log.md"), help=argparse.SUPPRESS)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--slot", type=int, default=None,
+                    help="parallel batch number on one sim machine (0, 1, 2, ...): slot k runs on "
+                         "ROS_DOMAIN_ID 49+k and Gazebo partition eb_slot<k>, isolated from the other slots")
     ap.add_argument("--runner", default=os.path.join(REPO, "harness", "run.py"), help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     rows = read_schedule(a.schedule, a.machine)

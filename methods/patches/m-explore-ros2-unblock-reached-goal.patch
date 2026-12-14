@@ -1,0 +1,45 @@
+diff -ru a/explore/include/explore/explore.h b/explore/include/explore/explore.h
+--- a/explore/include/explore/explore.h
++++ b/explore/include/explore/explore.h
+@@ -139,6 +139,12 @@
+ 
+   std::vector<geometry_msgs::msg::Point> frontier_blacklist_;
+   geometry_msgs::msg::Point prev_goal_;
++  // ExploreBench fix (reached-goal loop): the last goal Nav2 reported as reached. If the
++  // same frontier centroid is chosen again right after, the frontier cannot be cleared
++  // from there (its centroid lies in known space), so it is blacklisted instead of being
++  // re-sent every cycle (the upstream progress timeout never fires: no goal is active).
++  geometry_msgs::msg::Point last_reached_goal_;
++  bool has_last_reached_goal_ = false;
+   double prev_distance_;
+   rclcpp::Time last_progress_;
+   size_t last_markers_count_;
+diff -ru a/explore/src/explore.cpp b/explore/src/explore.cpp
+--- a/explore/src/explore.cpp
++++ b/explore/src/explore.cpp
+@@ -283,6 +283,16 @@
+   }
+   geometry_msgs::msg::Point target_position = frontier->centroid;
+ 
++  // ExploreBench fix (reached-goal loop), see explore.h.
++  if (has_last_reached_goal_ && same_point(last_reached_goal_, target_position)) {
++    has_last_reached_goal_ = false;
++    frontier_blacklist_.push_back(target_position);
++    RCLCPP_INFO(logger_, "Frontier at (%.2f, %.2f) still open after its goal was reached; "
++                "blacklisting it", target_position.x, target_position.y);
++    makePlan();
++    return;
++  }
++
+   // time out if we are not making any progress
+   bool same_goal = same_point(prev_goal_, target_position);
+ 
+@@ -425,6 +435,8 @@
+       RCLCPP_DEBUG(logger_, "Goal was successful");
+       last_progress_ = this->now();
+       prev_distance_ = 0;
++      last_reached_goal_ = frontier_goal;   // ExploreBench fix (reached-goal loop)
++      has_last_reached_goal_ = true;
+       break;
+     case rclcpp_action::ResultCode::ABORTED:
+ #ifdef NAV2_RESULT_HAS_ERROR_CODE

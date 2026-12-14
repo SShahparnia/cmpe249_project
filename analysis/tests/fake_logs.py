@@ -18,9 +18,11 @@ import numpy as np
 import yaml
 
 MAPS = {"m1_house": 60.0, "m2_office": 45.0, "m3_warehouse": 80.0}      # nearest d_95 baseline (m)
-PLANNER_PROC = {"nearest": "explore", "mrtsp": "frontier_explorer", "ariadne": "rl_planner"}
-LATENCY = {"nearest": (0.004, 0.00005), "mrtsp": (0.010, 0.0004), "ariadne": (0.150, 0.0003)}   # base, per frontier
-PLANNER_W = {"nearest": 0.15, "mrtsp": 0.35, "ariadne": 1.6}            # extra board power while planning (W)
+PLANNER_PROC = {"nearest": "explore", "mrtsp": "frontier_explorer", "ariadne": "rl_planner",
+                "roadmap": "roadmap_exploration_server"}
+LATENCY = {"nearest": (0.004, 0.00005), "mrtsp": (0.010, 0.0004), "ariadne": (0.150, 0.0003),
+           "roadmap": (0.060, 0.0002)}   # base, per frontier
+PLANNER_W = {"nearest": 0.15, "mrtsp": 0.35, "ariadne": 1.6, "roadmap": 0.8}            # extra board power while planning (W)
 
 
 def _w(path, header, rows):
@@ -90,7 +92,7 @@ def make_run(logs, block, method, map_name, pose, power_mode, d95, outcome="comp
            ["t_wall", "vdd_in_mW", "vdd_cpu_gpu_cv_mW", "vdd_soc_mW", "temp_cpu_C", "temp_gpu_C"],
            [[t, v, 0.4 * v, 0.25 * v, 50, 49] for t, v in zip(tw, p)])
         tpp = np.arange(t0_wall, t0_wall + total_t, 1.0)
-        cpu_rate = {"nearest": 0.02, "mrtsp": 0.06, "ariadne": 0.45}[method]
+        cpu_rate = {"nearest": 0.02, "mrtsp": 0.06, "ariadne": 0.45, "roadmap": 0.2}[method]
         _w(os.path.join(d, "procs.csv"), ["t_wall", "pid", "name", "utime_s", "stime_s"],
            [[t, 4242, PLANNER_PROC[method], cpu_rate * (t - t0_wall), 0.0] for t in tpp])
     with open(os.path.join(d, "summary.json"), "w") as f:

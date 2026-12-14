@@ -26,7 +26,9 @@ import numpy as np
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 METHODS = ["nearest", "mrtsp", "roadmap"]  # Module 7 fallback, DECIDED 2026-11-29 (docs/ariadne_log.md)
-MAPS = ["m1_house", "m2_office", "m3_warehouse"]
+# Part 2 (2026-12-13, deviation D4): the warehouse is m3_warehouse_lf (lidar sees what the robot
+# collides with); Part 1 used m3_warehouse.
+MAPS = ["m1_house", "m2_office", "m3_warehouse_lf"]
 DEFAULT_POSES = {"P": 3, "Q": 15, "E": 5, "A": 5}  # Q: 15 per the pilot (docs/pilot_report.md)
 
 

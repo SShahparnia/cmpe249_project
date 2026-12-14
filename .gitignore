@@ -19,3 +19,11 @@ CLAUDE.local.md
 .vscode/
 .idea/
 .DS_Store
+
+# local environment (Ubuntu rerun)
+.venv/
+laptop_setup_*.log
+logs_diag/
+logs_fix/
+logs_verify/
+configs/diag/

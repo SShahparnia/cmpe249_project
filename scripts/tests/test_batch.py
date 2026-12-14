@@ -7,6 +7,8 @@ import tempfile
 import textwrap
 import unittest
 
+import yaml
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, SCRIPTS)
@@ -34,7 +36,15 @@ FAKE_RUNNER = textwrap.dedent('''
     os.makedirs(os.path.join(a.logs_dir, rid))
     yaml.safe_dump({"run_id": rid, "block": a.block, "method": a.method, "map": a.map,
                     "pose_index": int(a.pose), "power_mode": a.power_mode, "outcome": outcome,
-                    "reason": "fake"}, open(os.path.join(a.logs_dir, rid, "manifest.yaml"), "w"))
+                    "reason": "fake", "env_domain": os.environ.get("ROS_DOMAIN_ID"),
+                    "env_partition": os.environ.get("IGN_PARTITION")},
+                   open(os.path.join(a.logs_dir, rid, "manifest.yaml"), "w"))
+    if plan.get("_intruder"):   # a parallel batch finishes a different cell meanwhile
+        other = f"{a.block}_zz_{a.map}_p{int(a.pose):02d}_{a.power_mode}_{time.time_ns()}"
+        os.makedirs(os.path.join(a.logs_dir, other))
+        yaml.safe_dump({"run_id": other, "block": a.block, "method": "zz", "map": a.map,
+                        "pose_index": int(a.pose), "power_mode": a.power_mode, "outcome": "invalid",
+                        "reason": "other slot"}, open(os.path.join(a.logs_dir, other, "manifest.yaml"), "w"))
     sys.exit(0 if outcome != "invalid" else 2)
 ''')
 
@@ -89,14 +99,14 @@ class TestRunBatch(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def batch(self, plan):
+    def batch(self, plan, extra=()):
         import json
         with open(self.plan, "w") as f:
             json.dump(plan, f)
         env = dict(os.environ, FAKE_PLAN=self.plan)
         subprocess.check_call([sys.executable, os.path.join(SCRIPTS, "run_batch.py"), self.sched,
                                "--machine", "laptop", "--logs-dir", self.logs, "--runner", self.runner,
-                               "--who", "test", "--run-log", self.run_log], env=env,
+                               "--who", "test", "--run-log", self.run_log, *extra], env=env,
                               stdout=subprocess.DEVNULL)
         return rb.existing_runs(self.logs)
 
@@ -122,6 +132,31 @@ class TestRunBatch(unittest.TestCase):
         self.batch({})
         runs = self.batch({})                     # second pass: nothing new
         self.assertEqual(sum(len(v) for v in runs.values()), 3)
+
+    def test_ignores_other_slots_runs(self):
+        # Another batch's run folder appears in logs/ during each run: it must not be taken
+        # for this row's run (its `invalid` would trigger reruns of cells that completed).
+        self.batch({"_intruder": True})
+        with open(self.plan) as f:
+            import json
+            seen = json.load(f)["_seen"]
+        self.assertTrue(all(n == 1 for n in seen.values()), seen)   # no row was rerun
+        self.assertFalse(os.path.exists(self.run_log))               # nothing logged as invalid
+
+    def test_slot_isolates_ros_and_gazebo(self):
+        self.batch({}, extra=("--slot", "2"))
+        for lst in rb.existing_runs(self.logs).values():
+            for rid, _ in lst:
+                m = yaml.safe_load(open(os.path.join(self.logs, rid, "manifest.yaml")))
+                self.assertEqual(m["env_domain"], "51")
+                self.assertEqual(m["env_partition"], "eb_slot2")
+
+    def test_slot_env(self):
+        base = {"ROS_DOMAIN_ID": "49", "PATH": "/bin"}
+        self.assertEqual(rb.slot_env(base, None), base)
+        e = rb.slot_env(base, 0)
+        self.assertEqual((e["ROS_DOMAIN_ID"], e["IGN_PARTITION"], e["PATH"]), ("49", "eb_slot0", "/bin"))
+        self.assertEqual(rb.slot_env(base, 1)["ROS_DOMAIN_ID"], "50")
 
     def test_status(self):
         self.batch({"roadmap,m1_house,0": ["stuck"]})

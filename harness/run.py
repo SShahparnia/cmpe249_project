@@ -326,6 +326,8 @@ class Plan:
         if getattr(a, "timeout_sim", None):
             self.overrides["timeout_sim_s"] = float(a.timeout_sim)
             self.common["timeout_sim_s"] = float(a.timeout_sim)
+        if getattr(a, "planner_log_level", None):
+            self.overrides["planner_log_level"] = a.planner_log_level   # diagnostics only
         now = now or dt.datetime.now()
         self.started = now
         self.run_id = make_run_id(a.block, a.method, a.map, a.pose, a.power_mode, now)
@@ -336,11 +338,20 @@ class Plan:
             raise SystemExit(f"pose {a.pose} not in {rel(self.poses_path)} ({len(poses)} poses)")
         self.start_pose = {k: float(poses[a.pose][k]) for k in ("x", "y", "yaw")}
         self.slam_params = os.path.join(REPO, self.common["slam_params"])
+        if getattr(a, "slam_config", None):            # diagnostics only: a variant SLAM config
+            self.slam_params = os.path.abspath(a.slam_config)
+            self.overrides["slam_config"] = self.slam_params
         self.nav2_params = os.path.join(REPO, self.common["nav2_params"])
+        if getattr(a, "nav2_config", None):            # diagnostics only: a variant Nav2 config
+            self.nav2_params = os.path.abspath(a.nav2_config)
+            self.overrides["nav2_config"] = self.nav2_params
         self.method_cfg_path = None
         self.params_path = None
         if a.method != "none":
             self.method_cfg_path = os.path.join(REPO, "configs", "methods", f"{a.method}.yaml")
+            if getattr(a, "method_config", None):     # diagnostics only: a variant config file
+                self.method_cfg_path = os.path.abspath(a.method_config)
+                self.overrides["method_config"] = self.method_cfg_path
             self.params_path = os.path.join(self.run_dir, "params", f"{a.method}.yaml")
 
     # ----------------------------------------------------------- commands
@@ -404,6 +415,13 @@ class Plan:
                 "--procs", ",".join(procs), "--source", self.a.power_source]
 
     def planner_cmd(self):
+        cmd = self._planner_cmd()
+        lvl = getattr(self.a, "planner_log_level", None)
+        if cmd and lvl and "--ros-args" in cmd:      # ros2 run planners (nearest, mrtsp)
+            cmd = cmd + ["--log-level", lvl]
+        return cmd
+
+    def _planner_cmd(self):
         m, p = self.a.method, self.params_path
         if m == "nearest":
             return ["ros2", "run", "explore_lite", "explore", "--ros-args", "--params-file", p]
@@ -473,7 +491,8 @@ class Plan:
                         "sim_host": a.sim_ssh or "local", "software_gl": bool(a.software_gl),
                         "ros_distro": os.environ.get("ROS_DISTRO"),
                         "rmw": os.environ.get("RMW_IMPLEMENTATION"),
-                        "ros_domain_id": os.environ.get("ROS_DOMAIN_ID")},
+                        "ros_domain_id": os.environ.get("ROS_DOMAIN_ID"),
+                        "ign_partition": os.environ.get("IGN_PARTITION")},
             "chrony_offset_s": parse_chrony_offset(chrony),
             "git": git_state(),
             "config_sha256": self.config_hashes(),
@@ -832,6 +851,14 @@ def parse_args(argv=None):
     ap.add_argument("--nav2-timeout", type=float, help="override nav2_ready_timeout_s (wall, before RTF scaling)")
     ap.add_argument("--timeout-sim", type=float,
                     help="override timeout_sim_s (tests and pilot tuning only; recorded as protocol_overrides)")
+    ap.add_argument("--slam-config",
+                    help="variant slam_toolbox params file (diagnostics only; recorded as protocol_overrides)")
+    ap.add_argument("--nav2-config",
+                    help="variant Nav2 params file (diagnostics only; recorded as protocol_overrides)")
+    ap.add_argument("--method-config",
+                    help="variant method config file (diagnostics only; recorded as protocol_overrides)")
+    ap.add_argument("--planner-log-level", choices=["debug", "info", "warn"],
+                    help="planner ROS log level (diagnostics only; recorded as protocol_overrides)")
     ap.add_argument("--logs-dir", default=os.path.join(REPO, "logs"))
     ap.add_argument("--dry-run", action="store_true", help="write the manifest and print the commands only")
     a = ap.parse_args(argv)

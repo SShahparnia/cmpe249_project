@@ -36,9 +36,10 @@ class TestFill(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             logs = os.path.join(tmp, "logs")
             os.makedirs(logs)
-            fake_logs.make_block(logs, "Q", poses=range(6), seed=21)
-            fake_logs.make_block(logs, "E", poses=range(4), power_modes=("7W", "MAXN_SUPER"), seed=22)
-            for pm in ("7W", "MAXN_SUPER"):
+            study = {"mrtsp": -0.15, "roadmap": -0.05}   # the three study methods (#33 template)
+            fake_logs.make_block(logs, "Q", poses=range(6), effects=study, seed=21)
+            fake_logs.make_block(logs, "E", poses=range(4), power_modes=("7W", "15W"), effects=study, seed=22)
+            for pm in ("7W", "15W"):
                 fake_logs.make_idle(logs, pm, 5.0)
             numbers = make_figures.build(logs, os.path.join(tmp, "out"))
             with open(TEMPLATE, encoding="utf-8") as f:

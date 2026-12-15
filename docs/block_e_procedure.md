@@ -6,7 +6,7 @@ Layout: **Gazebo on the laptop; SLAM, Nav2, planner, recorder and power logger o
 
 ## Before the session
 
-- [ ] Laptop and Jetson on the direct Ethernet link (`scripts/set_static_ip.sh`), `bash scripts/jetson/link_test.sh` passes.
+- [ ] Sim PC and Jetson on the direct link (USB-C, `docs/jetson_setup.md` Section 4), `bash scripts/jetson/link_test.sh` passes.
 - [ ] Passwordless ssh from the Jetson to the laptop works: `ssh laptop true` (the name used in `--sim-ssh`).
 - [ ] Both clones on the same commit (`git rev-parse HEAD` on both), patches applied, harness built.
 - [ ] chrony running on both; `chronyc tracking` on the Jetson shows the laptop as source (or both on the same server). The orchestrator stores the offset in every manifest.

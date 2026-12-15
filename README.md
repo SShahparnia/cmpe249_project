@@ -127,7 +127,7 @@ colcon build --base-paths harness methods \
 
 The setup script adds `source <repo>/scripts/ros_env.sh` to `~/.bashrc` (`ROS_DOMAIN_ID=49`, `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`; sources `install/setup.bash` once built).
 
-Jetson (JetPack 7): `scripts/jetson/setup_jetson.sh` targets JetPack 6 and stops on JetPack 7. Build and use the Humble container instead ([`docs/jetson_setup.md`](docs/jetson_setup.md) Section 2):
+Jetson (JetPack 7, Ubuntu 24.04, which has no ROS 2 Humble packages): build and use the Humble container ([`docs/jetson_setup.md`](docs/jetson_setup.md) Section 2):
 
 ```bash
 bash scripts/jetson/ros.sh build        # ~10-15 min
@@ -140,7 +140,7 @@ On the Jetson, colcon C++ builds need `MAKEFLAGS=-j2` and `--parallel-workers 1`
 
 ### 3. Sim machine <-> Jetson link (Block E only)
 
-Direct link (Ethernet via `scripts/set_static_ip.sh`, or the USB-C link), unicast DDS peers (`EB_IFACE`, `EB_PEERS` in `scripts/ros_env.sh`), passwordless ssh from the Jetson to the sim machine, and chrony. Check with `bash scripts/jetson/link_test.sh`. Details and the WSL firewall rule: [`docs/jetson_setup.md`](docs/jetson_setup.md) Section 4.
+Direct link (USB-C, or Ethernet with static IPs), unicast DDS peers (`EB_IFACE`, `EB_PEERS` in `scripts/ros_env.sh`), passwordless ssh from the Jetson to the sim machine, and chrony. Check with `bash scripts/jetson/link_test.sh`. Details and the WSL firewall rule: [`docs/jetson_setup.md`](docs/jetson_setup.md) Section 4.
 
 ### 4. Check one run
 
@@ -157,6 +157,14 @@ Each run writes `logs/<run_id>/` (manifest, poses, maps, planning cycles, Nav2 r
 # Block Q, on the sim machines (one --machine name per laptop)
 python3 scripts/make_schedule.py --block Q --poses 15 --seed 7 --machines laptop-a,laptop-b
 python3 scripts/run_batch.py configs/schedules/Q.csv --machine laptop-a
+
+# Block Q as parallel slots on one PC (how Part 2 ran it). Slot k gets ROS_DOMAIN_ID 49+k and its own
+# Gazebo partition; slots 1-3 keep domain 49 free for the Jetson. Start them ~20 s apart.
+python3 scripts/make_schedule.py --block Q --poses 15 --seed 7 --machines ubuntu-0,ubuntu-1,ubuntu-2
+for k in 1 2 3; do
+  python3 scripts/run_batch.py configs/schedules/Q.csv --machine ubuntu-$((k-1)) --slot $k > logs/slot$k.out 2>&1 &
+  sleep 20
+done
 
 # Block E, on the Jetson, one session per power mode (full checklist: docs/block_e_procedure.md)
 python3 scripts/make_schedule.py --block E --poses 5 --power-modes 7W,15W
@@ -178,7 +186,7 @@ python3 analysis/fill_report.py --template <report.md with {{path}} placeholders
 python -m pytest analysis/tests harness/tests scripts/tests
 ```
 
-`make_figures.py` is deterministic (fixed bootstrap seeds, sorted inputs): deleting `analysis/out/` and running it again gives the same numbers on any machine. Every number in the final report comes from `numbers.json`. `scripts/archive_logs.sh` packs `logs/` (git-ignored) with a checksum for upload; `scripts/make_demo_video.py` builds the side-by-side demo video.
+`make_figures.py` is deterministic (fixed bootstrap seeds, sorted inputs): deleting `analysis/out/` and running it again gives the same numbers on any machine. Every number in the final report comes from `numbers.json`. `scripts/render_replay.py` renders the demo video: a side-by-side replay of recorded runs (map snapshots, path, coverage, Jetson power), straight from the run folders.
 
 ---
 

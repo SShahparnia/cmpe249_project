@@ -4,4 +4,5 @@ numpy
 pyyaml
 pandas       # load.py, h2_scaling.py (Ubuntu: python3-pandas)
 matplotlib   # coverage.py --overlay, figures
+imageio-ffmpeg  # scripts/render_replay.py (bundled ffmpeg for the demo video)
 pytest       # python -m pytest analysis/tests

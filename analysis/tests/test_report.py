@@ -1,6 +1,5 @@
-"""Tests for analysis/fill_report.py and scripts/make_demo_video.py (Module 22)."""
+"""Tests for analysis/fill_report.py and scripts/render_replay.py (Module 22)."""
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -80,26 +79,46 @@ class TestFill(unittest.TestCase):
             self.assertNotIn("{{", text)
 
 
-@unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
-class TestDemoVideo(unittest.TestCase):
-    def test_side_by_side(self):
+def _fake_replay_run(root, name, power):
+    """Smallest run folder render_replay.py reads: manifest, summary, pose, goals, coverage, one map."""
+    import numpy as np
+    d = os.path.join(root, name)
+    os.makedirs(os.path.join(d, "maps"))
+    with open(os.path.join(d, "manifest.yaml"), "w") as f:
+        yaml.safe_dump({"map": "m1_house", "start_pose": {"x": 0.0, "y": 0.0, "yaw": 0.0}, "t_ros_start": 10.0}, f)
+    with open(os.path.join(d, "summary.json"), "w") as f:
+        f.write('{"t_ros_zero": 10.0, "total_time_s": 20.0, "outcome": "complete", "t_95": 19.0, '
+                '"d_95": 4.0, "final_coverage": 0.96}')
+    with open(os.path.join(d, "pose.csv"), "w") as f:
+        f.write("t_wall,t_ros,x,y,yaw\n" + "".join(f"{1000 + t},{10 + t},{0.2 * t},0,0\n" for t in range(21)))
+    with open(os.path.join(d, "goals.csv"), "w") as f:
+        f.write("t_wall,t_ros,cycle_id,goal_x,goal_y\n1001,11,0,3.0,0.0\n")
+    with open(os.path.join(d, "coverage.csv"), "w") as f:
+        f.write("t_ros,distance_m,coverage_frac\n10,0,0.4\n20,2,0.7\n30,4,0.96\n")
+    if power:
+        with open(os.path.join(d, "power.csv"), "w") as f:
+            f.write("t_wall,vdd_in_mW\n" + "".join(f"{1000 + t},{6000 + 10 * t}\n" for t in range(21)))
+    w = h = 40
+    np.savez(os.path.join(d, "maps", "map_00000.npz"), data=np.zeros(w * h, np.int8), width=w, height=h,
+             resolution=0.05, origin_x=-1.0, origin_y=-1.0, origin_yaw=0.0, t_ros=15.0, t_wall=1005.0, map_stamp=15.0)
+    return d
+
+
+class TestReplayVideo(unittest.TestCase):
+    def test_renders_two_runs(self):
+        try:
+            import imageio_ffmpeg  # noqa: F401
+        except ImportError:
+            self.skipTest("needs imageio-ffmpeg")
         with tempfile.TemporaryDirectory() as tmp:
-            args = []
-            for i, method in enumerate(("nearest", "mrtsp")):
-                rid = fake_logs.make_run(tmp, "E", method, "m1_house", 0, "7W", 6.0, seed=i)
-                run = os.path.join(tmp, rid)
-                with open(os.path.join(run, "manifest.yaml")) as f:
-                    t0 = float(yaml.safe_load(f)["t_wall_start"])
-                vid = os.path.join(tmp, f"{method}.mp4")
-                subprocess.check_call(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i",
-                                       "testsrc=size=320x240:rate=10", "-t", "40", "-pix_fmt", "yuv420p", vid])
-                args += ["--run", run, "--video", vid, "--video-start", str(t0 - 2.0)]
+            a = _fake_replay_run(tmp, "E_mrtsp_m1_house_p00_15W_x", power=True)
+            b = _fake_replay_run(tmp, "Q_nearest_m1_house_p00_laptop_x", power=False)
             out = os.path.join(tmp, "demo.mp4")
-            subprocess.check_call([sys.executable, os.path.join(REPO, "scripts", "make_demo_video.py"), *args,
-                                   "--out", out], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            self.assertGreater(os.path.getsize(out), 10_000)
-            with open(out + ".txt") as f:
-                self.assertIn("E_nearest_m1_house_p00_7W", f.read())
+            subprocess.check_call([sys.executable, os.path.join(REPO, "scripts", "render_replay.py"),
+                                   "--speed", "20", "--fps", "5", "--hold", "0.2", "--out", out,
+                                   "--run", "mrtsp=" + a, "--run", "nearest|Closest spot|#4C72B0=" + b],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.assertGreater(os.path.getsize(out), 1000)
 
 
 if __name__ == "__main__":

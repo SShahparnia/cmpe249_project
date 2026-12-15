@@ -18,7 +18,7 @@ The board came pre-flashed with **JetPack 7**, not the JetPack 6 that `instructi
 
 ## 2. Software: ROS 2 Humble in a container
 
-JetPack 7 is Ubuntu 24.04, which has no ROS 2 Humble packages, so `scripts/jetson/setup_jetson.sh` (written for JetPack 6 / 22.04) stops at its version check. Instead, SLAM, Nav2, the planners, the recorder and the power logger run in a Humble arm64 container with host networking, host PID and host IPC. Same ROS distro and package versions as the sim machine (`docs/common_rules.md` rule 1). The board needs internet for the first build (Wi-Fi or Ethernet).
+JetPack 7 is Ubuntu 24.04, which has no ROS 2 Humble packages, so a native install (as on JetPack 6 / 22.04) is not possible. Instead, SLAM, Nav2, the planners, the recorder and the power logger run in a Humble arm64 container with host networking, host PID and host IPC. Same ROS distro and package versions as the sim machine (`docs/common_rules.md` rule 1). The board needs internet for the first build (Wi-Fi or Ethernet).
 
 ```bash
 git clone --recursive https://github.com/SShahparnia/cmpe249_project.git ~/cmpe249_project
@@ -72,7 +72,7 @@ Every session:
 - **Keep the WSL distro running** (`wsl -d Ubuntu-22.04 -- sleep infinity` in a spare window): WSL stops an idle distro after a while, which also stops its SSH server, and the Jetson can no longer start the sim.
 - Check from the Jetson: `docker exec cmpe249-jetson ssh simpc 'bash -lc "echo \$DISPLAY \$EB_IFACE"'` prints `:0 eth1` (or `eth2`); an empty interface means the USB link is down. **Run this after every Jetson reboot** (e.g. a power-mode switch).
 - Known WSL issue under mirrored networking: `ros2` CLI commands that go through the ROS 2 daemon hang; use `--no-daemon` (e.g. `ros2 topic list --no-daemon`). Nodes and `harness/run.py` are not affected.
-- The static-IP setup in `scripts/set_static_ip.sh` (192.168.249.x over Ethernet) is only needed for a wired Ethernet link.
+- A wired Ethernet link instead of USB-C needs static IPs on both ends (e.g. 192.168.249.1/24 and .2/24 with NetworkManager); the study used the USB-C link.
 
 ## 5. Time sync (Section 0.3)
 

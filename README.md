@@ -16,7 +16,7 @@ CMPE 249 Intelligent Autonomous Systems, Fall 2026
 
 Each subsystem has two owners and each member owns two subsystems, so no component has a single point of failure.
 
-**Contributions.** Shervan Shahparnia ran the majority of all code in Part 2 and performed all debugging for Part 1. The other teammates mainly contributed boilerplate code.
+**Contributions.** Shervan Shahparnia was the primary developer for Part 2 and was responsible for debugging and fixing issues in Part 1. After Shervan set up the initial code Framework, Joey and Aaron completed it.
 
 ---
 

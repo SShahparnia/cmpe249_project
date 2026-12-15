@@ -10,7 +10,7 @@ ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8
 # sanity check once torch is loaded. Pinning the core type is the standard Jetson workaround.
 ENV OPENBLAS_CORETYPE=ARMV8
 
-# Same ROS package list as scripts/jetson/setup_jetson.sh, plus what the planners and the
+# ROS packages for SLAM, Nav2 and the TurtleBot 4 stack, plus what the planners and the
 # offline tools need (octomap for ARiADNE-ROS-Planner; numpy/pandas/scipy/skimage).
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-humble-slam-toolbox \

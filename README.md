@@ -110,7 +110,6 @@ Humble (not Jazzy) so that the sim machines and the Jetson run the same ROS dist
 ```bash
 git clone --recursive https://github.com/SShahparnia/cmpe249_project.git
 cd cmpe249_project
-scripts/setup_git_hooks.sh      # once per clone: enables .githooks/
 scripts/apply_patches.sh        # our patches on top of the pinned submodules in methods/
 ```
 

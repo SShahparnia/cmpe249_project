@@ -23,7 +23,7 @@ JetPack 7 is Ubuntu 24.04, which has no ROS 2 Humble packages, so `scripts/jetso
 ```bash
 git clone --recursive https://github.com/SShahparnia/cmpe249_project.git ~/cmpe249_project
 cd ~/cmpe249_project
-bash scripts/setup_git_hooks.sh && bash scripts/apply_patches.sh
+bash scripts/apply_patches.sh
 bash scripts/jetson/ros.sh build      # ~10-15 min: ros:humble-ros-base-jammy + Nav2, slam_toolbox, TB4 nav, CPU torch
 bash scripts/jetson/ros.sh up         # container cmpe249-jetson, EB_IFACE=l4tbr0 (USB-C link) by default
 bash scripts/jetson/ros.sh exec "colcon build --base-paths harness methods --packages-up-to explore_lite frontier_exploration_ros2 rl_planner ariadne_adapter --cmake-args -DCMAKE_BUILD_TYPE=Release"

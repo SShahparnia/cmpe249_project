@@ -75,6 +75,14 @@ def build(logs: str, out: str) -> dict:
         numbers["inputs"]["invalid_runs"] = int((allruns["outcome"] == "invalid").sum())
         numbers["inputs"]["outcomes"] = valid.groupby(["block", "outcome"]).size().rename("n").reset_index() \
             .assign(k=lambda d: d["block"] + "/" + d["outcome"]).set_index("k")["n"].to_dict()
+        # outcome counts per cell, nested so the report can address them as dotted paths
+        cells = {}
+        for (b, mp, m, pm), g in valid.groupby(["block", "map", "method", "power_mode"], observed=True):
+            c = g["outcome"].value_counts()
+            d = cells.setdefault(str(b), {}).setdefault(str(mp), {}).setdefault(str(m), {})
+            counts = {o: int(c.get(o, 0)) for o in ("complete", "stuck", "timeout")}
+            d[str(pm)] = counts
+        numbers["outcome_counts"] = cells
     else:
         valid = allruns
 

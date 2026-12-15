@@ -18,6 +18,7 @@ import numpy as np
 import yaml
 
 MAPS = {"m1_house": 60.0, "m2_office": 45.0, "m3_warehouse": 80.0}      # nearest d_95 baseline (m)
+EXTRA_MAPS = {"m3_warehouse_lf": 80.0}                                    # Part 2 warehouse, opt-in via maps=
 PLANNER_PROC = {"nearest": "explore", "mrtsp": "frontier_explorer", "ariadne": "rl_planner",
                 "roadmap": "roadmap_exploration_server"}
 LATENCY = {"nearest": (0.004, 0.00005), "mrtsp": (0.010, 0.0004), "ariadne": (0.150, 0.0003),
@@ -122,7 +123,7 @@ def make_block(logs, block="P", poses=range(3), effects=None, power_modes=("lapt
     for pm in power_modes:
         for map_name in (maps or MAPS):
             for pose in poses:
-                base = MAPS[map_name] * (1 + 0.2 * rng.standard_normal())
+                base = {**MAPS, **EXTRA_MAPS}[map_name] * (1 + 0.2 * rng.standard_normal())
                 for method in ["nearest"] + list(effects):
                     eff = 0.0 if method == "nearest" else effects[method]
                     d95 = max(5.0, base * (1 + eff + noise * rng.standard_normal()))

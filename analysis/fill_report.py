@@ -8,6 +8,7 @@ Placeholders in the template:
 
     {{q1.mrtsp.m1_house.median_rel|pct}}     dotted path into numbers.json, optional format
     {{q2.nearest.m2_office.7W.latency_p95_s|ms}}
+    {{part2.q1.mrtsp.m1_house.median_rel|pct}}   with --extra part2=analysis/out_part2/numbers.json
 
 Formats: pct (0.123 -> 12.3%), ms (s -> ms, 1 decimal), f0/f1/f2/f3 (fixed decimals),
 p (p-value: 3 significant digits, "< 0.001" below that), int, raw (default: 3 significant).
@@ -81,9 +82,18 @@ def main(argv=None) -> int:
     ap.add_argument("--template", default=os.path.join(REPO, "docs", "report", "report_template.md"))
     ap.add_argument("--out", default=os.path.join(REPO, "docs", "report", "report.md"))
     ap.add_argument("--allow-missing", action="store_true")
+    ap.add_argument("--extra", action="append", default=[], metavar="NAME=NUMBERS_JSON",
+                    help="also load a second numbers.json under NAME (e.g. part2=analysis/out_part2/numbers.json), "
+                         "addressed as {{NAME.q1...}}")
     a = ap.parse_args(argv)
     with open(a.numbers) as f:
         numbers = json.load(f)
+    for spec in a.extra:
+        name, _, path = spec.partition("=")
+        if not name or not path or name in numbers:
+            ap.error(f"--extra wants NAME=PATH with a NAME not already in numbers.json: {spec!r}")
+        with open(path) as f:
+            numbers[name] = json.load(f)
     with open(a.template, encoding="utf-8") as f:
         template = f.read()
     text, missing = fill(template, numbers, a.allow_missing)

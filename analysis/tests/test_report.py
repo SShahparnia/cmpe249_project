@@ -27,6 +27,20 @@ class TestFill(unittest.TestCase):
         self.assertEqual(fill_report.fmt(None, "f2"), "n/a")
         self.assertEqual(fill_report.fmt(True, None), "yes")
 
+    def test_extra_numbers_namespace(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, val in (("a.json", 1.0), ("b.json", 2.0)):
+                with open(os.path.join(tmp, name), "w") as f:
+                    f.write('{"x": {"y": %s}}' % val)
+            tpl, out = os.path.join(tmp, "t.md"), os.path.join(tmp, "o.md")
+            with open(tpl, "w") as f:
+                f.write("{{x.y|f1}} {{part2.x.y|f1}}")
+            rc = fill_report.main(["--numbers", os.path.join(tmp, "a.json"), "--template", tpl, "--out", out,
+                                   "--extra", "part2=" + os.path.join(tmp, "b.json")])
+            self.assertEqual(rc, 0)
+            with open(out) as f:
+                self.assertEqual(f.read(), "1.0 2.0")
+
     def test_missing_keys_are_reported(self):
         text, missing = fill_report.fill("a {{x.y|f1}} b {{z}}", {"x": {"y": 1.234}})
         self.assertEqual(text, "a 1.2 b **MISSING(z)**")
@@ -42,6 +56,16 @@ class TestFill(unittest.TestCase):
             for pm in ("7W", "15W"):
                 fake_logs.make_idle(logs, pm, 5.0)
             numbers = make_figures.build(logs, os.path.join(tmp, "out"))
+            # Part 2 (Section 5.5): same blocks on m3_warehouse_lf, loaded as fill_report --extra part2=...
+            logs2 = os.path.join(tmp, "logs2")
+            os.makedirs(logs2)
+            maps2 = ["m1_house", "m2_office", "m3_warehouse_lf"]
+            fake_logs.make_block(logs2, "Q", poses=range(6), effects=study, maps=maps2, seed=23)
+            fake_logs.make_block(logs2, "E", poses=range(4), power_modes=("7W", "15W"), effects=study,
+                                 maps=maps2, seed=24)
+            for pm in ("7W", "15W"):
+                fake_logs.make_idle(logs2, pm, 5.0)
+            numbers["part2"] = make_figures.build(logs2, os.path.join(tmp, "out2"))
             with open(TEMPLATE, encoding="utf-8") as f:
                 text, missing = fill_report.fill(f.read(), numbers)
             self.assertEqual(missing, [], f"template keys not produced by make_figures: {missing}")

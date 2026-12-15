@@ -34,7 +34,7 @@ Three planners behind one harness, each the authors' or a maintained implementat
 
 - Maps: M1 AWS small house, M2 office corridor (ours), M3 AWS small warehouse, converted to Ignition Fortress; ground truth rasterized from the world geometry (`maps/`).
 - Start poses: 20 per map, seed 249, ≥ 0.35 m clearance, ≥ 1.5 m apart (`configs/start_poses/`).
-- Blocks: Q (quality, laptops): 135 runs; E (energy, Jetson): 90 runs; invalid runs rerun: 9.
+- Blocks (Part 1; Part 2 counts are in Section 5.5): Q (quality, laptops): 135 runs; E (energy, Jetson): 90 runs; invalid runs rerun: 9.
 - Metrics and statistics exactly as pre-registered: `d_95`, energy above idle, decision latency; bootstrap CI of the median paired difference, Wilcoxon, Holm across maps.
 
 ### 4.1 Two parts: Part 1 on WSL as pre-registered, Part 2 on native Ubuntu with fixes
@@ -79,6 +79,8 @@ At start pose 1, the share of rays within 0.1 m of the ground truth rose from 70
 
 ## 5. Results
 
+Sections 5.1 to 5.4 are Part 1 (WSL, as pre-registered, `m3_warehouse`, figures in `analysis/out/`). Section 5.5 is Part 2 (native Ubuntu with fixes D1–D4, `m3_warehouse_lf`, figures in `analysis/out_part2/`).
+
 ### 5.1 Q1: exploration quality (Block Q)
 
 ![Figure 2: coverage vs. distance](../../analysis/out/fig_q1_coverage.png)
@@ -117,6 +119,101 @@ Log-log slope of latency on `n_frontiers` (95% cluster-bootstrap CI), low power 
 
 Break-even `k*` on M1 at 7W: MRTSP -8551.71 J/m (CI -22909.00 to n/a), roadmap 64.01 J/m. Information-aware selection pays off when the robot's locomotion cost exceeds `k*`; a negative `k*` means it also used less board energy, so it wins at any `k_loco` (MRTSP dominates on M1 at 7W: yes). TODO: compare with the cited `k_loco` range for a TurtleBot-class base.
 
+### 5.5 Part 2 results (native Ubuntu, fixes D1–D4, `m3_warehouse_lf`)
+
+<!-- Every number in this section is a placeholder filled from analysis/out_part2/numbers.json, passed to
+fill_report.py as `--extra part2=analysis/out_part2/numbers.json`. Part 2 logs: Block Q from logs/ (PC),
+Block E and idle baselines from the Jetson (logs_jetson/). -->
+
+Part 2 reran Blocks Q and E with the fixes of Section 4.1. Inputs: 227 runs (Block Q 135, Block E 90, invalid and rerun 2), 5 idle baselines, logs digest `4c2084873d2e274c`. Only 43.0% of Block Q runs are censored for `d_95` (Part 1: 78.5%), so the pre-registered switch rule keeps `d_95` as the primary distance in Part 2 (Part 1 had to fall back to `d_60`). The warehouse world changed (`m3_warehouse_lf`), so warehouse rows are not comparable with Part 1.
+
+**Outcomes per cell** (complete / stuck / timeout):
+
+| map | method | Block Q (15 poses) | Block E 7W (5 poses) | Block E 15W (5 poses) |
+|-----|--------|----|----|----|
+| M1 house | nearest | 15 / 0 / 0 | 2 / 3 / 0 | 5 / 0 / 0 |
+| M1 house | mrtsp | 15 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
+| M1 house | roadmap | 13 / 2 / 0 | 3 / 2 / 0 | 5 / 0 / 0 |
+| M2 office | nearest | 10 / 5 / 0 | 2 / 3 / 0 | 5 / 0 / 0 |
+| M2 office | mrtsp | 15 / 0 / 0 | 4 / 1 / 0 | 4 / 1 / 0 |
+| M2 office | roadmap | 5 / 10 / 0 | 0 / 5 / 0 | 2 / 3 / 0 |
+| M3 warehouse (lf) | nearest | 2 / 6 / 7 | 0 / 3 / 2 | 1 / 1 / 3 |
+| M3 warehouse (lf) | mrtsp | 1 / 7 / 7 | 1 / 0 / 4 | 1 / 2 / 2 |
+| M3 warehouse (lf) | roadmap | 1 / 14 / 0 | 1 / 4 / 0 | 1 / 4 / 0 |
+
+**Q1, exploration quality (Block Q).**
+
+![Figure 6: Part 2 coverage vs. distance](../../analysis/out_part2/fig_q1_coverage.png)
+
+| map | MRTSP vs nearest: median Δd_95 (95% CI) | rel. | Holm p | censored | roadmap vs nearest: median Δd_95 (95% CI) | rel. | Holm p | censored |
+|-----|----|----|----|----|----|----|----|----|
+| M1 house | -9.3 m (-16.9, -5.1) | -41.8% | < 0.001 | 0 / 15 | -0.6 m (-13.2, 2.3) | -2.6% | 0.375 | 2 / 15 |
+| M2 office | 2.1 m (-17.7, 10.9) | 3.1% | 0.489 | 5 / 15 | -37.2 m (-52.9, -14.8) | -51.8% | 0.0201 | 12 / 15 |
+| M3 warehouse (lf) | -7.5 m (-44.7, 1.6) | -9.2% | 0.0707 | 14 / 15 | 2.9 m (-17.4, 19.9) | 3.0% | 0.639 | 14 / 15 |
+
+Censored pairs use the total distance driven, so a method that gets stuck early looks short. Read the table with the outcome counts above:
+
+- MRTSP on M1 is the clearest result of the study. It completed every run, as did nearest, with a median relative change in `d_95` of -41.8% (Holm p < 0.001, no censored pairs), so H1 holds for MRTSP on M1 (supported: yes).
+- MRTSP on M2 completed every run but is not shorter than nearest (Holm p 0.489). The 5 censored pairs come from nearest's stuck runs.
+- roadmap on M2 is formally significant (Holm p 0.0201), but 12 of 15 pairs are censored, mostly roadmap getting stuck. The shorter distance is the result of stopping early, not of better exploration, so we do not count it as support for H1.
+- roadmap on M1 does not differ from nearest (Holm p 0.375).
+- On `m3_warehouse_lf` almost every pair is censored for both methods (MRTSP 14, roadmap 14 of 15). Only 1 or 2 of 15 runs per method reach 95% within the time limit, so Q1 cannot be answered there.
+
+**Q2, compute on the Jetson (Block E).** Decision latency and the share of cycles that missed the 1 s replanning period:
+
+| map | method | p95 latency 7W | p95 latency 15W | deadline misses 7W | deadline misses 15W |
+|-----|--------|----|----|----|----|
+| M1 house | nearest | 39.0 ms | 15.0 ms | 0.0% | 0.0% |
+| M1 house | mrtsp | 80.5 ms | 54.7 ms | 0.0% | 0.0% |
+| M1 house | roadmap | 5063.4 ms | 1243.3 ms | 45.9% | 8.3% |
+| M2 office | nearest | 22.8 ms | 9.2 ms | 0.0% | 0.0% |
+| M2 office | mrtsp | 54.3 ms | 27.9 ms | 0.0% | 0.0% |
+| M2 office | roadmap | 882.1 ms | 341.8 ms | 2.9% | 0.0% |
+| M3 warehouse (lf) | nearest | 57.1 ms | 24.2 ms | 0.0% | 0.0% |
+| M3 warehouse (lf) | mrtsp | 92.4 ms | 57.4 ms | 0.0% | 0.0% |
+| M3 warehouse (lf) | roadmap | 4166.0 ms | 2110.5 ms | 38.8% | 22.0% |
+
+![Figure 7: Part 2 decision latency](../../analysis/out_part2/fig_q2_latency.png)
+
+nearest and MRTSP stay far below the 1 s period at both power modes and never miss a deadline. roadmap is the expensive method:
+
+- At 7W, its p95 latency is 5063.4 ms on M1 and 4166.0 ms on the warehouse.
+- It misses 45.9% of its deadlines on M1 at 7W.
+- 15W helps but does not remove the misses (8.3% on M1, 22.0% on the warehouse).
+
+Energy per run (full table: `analysis/out_part2/tables/block_e_energy.csv`) scales with how long the run lasted. Stuck runs end early, so energy is compared only through the paired Q3 analysis below and with that caveat.
+
+**H2, latency vs. number of frontiers** (log-log slope, 95% cluster-bootstrap CI):
+
+| method | 7W | 15W |
+|--------|----|----|
+| nearest | 0.54 (0.34, 0.71) | 0.71 (0.58, 0.82) |
+| mrtsp | 0.19 (0.03, 0.37) | -0.02 (-0.15, 0.28) |
+| roadmap | 0.21 (-0.09, 0.53) | 0.57 (0.18, 0.90) |
+
+![Figure 8: Part 2 latency vs. n_frontiers](../../analysis/out_part2/fig_h2_scaling.png)
+
+**Q3, the trade-off** (distance `d_95_or_total`, break-even `k*` in J/m, paired by pose, 5 pairs per cell; H3 needs the upper CI bound below `k_loco` = 39.3 J/m):
+
+| map | mode | MRTSP `k*` (CI) | MRTSP H3 | roadmap `k*` (CI) | roadmap H3 |
+|-----|------|----|----|----|----|
+| M1 house | 7W | -191.0 (-233.3, n/a) | no | -74.7 (-1864.4, n/a) | no |
+| M1 house | 15W | -40.7 (-55.5, -35.8) | yes | -31.0 (-52.2, n/a) | no |
+| M2 office | 7W | -131.5 (-195.7, n/a) | no | -45.7 (-207.9, -6.8) | yes |
+| M2 office | 15W | -69.9 (-69.9, n/a) | no | -29.0 (-33.3, n/a) | no |
+| M3 warehouse (lf) | 7W | 0.8 (-331.0, n/a) | no | -191.3 (-547.0, -145.3) | yes |
+| M3 warehouse (lf) | 15W | -120.0 (-736.5, n/a) | no | -344.1 (-551.3, n/a) | no |
+
+![Figure 9: Part 2 d_95 vs. energy above idle](../../analysis/out_part2/fig_q3_pareto.png)
+
+`k*` is negative in almost every cell. The information-aware method then used less board energy over the mission and drove less, because board energy is dominated by mission length. Two cautions apply:
+
+- With 5 pairs, most upper CI bounds cannot be computed (n/a), so H3 is supported in only a few cells.
+- A method that gets stuck early also uses less energy. The supported roadmap cells (M2 at 7W, warehouse at 7W) are cells where roadmap was stuck in most runs, so they are not evidence for H3.
+
+The one H3 result backed by complete runs is MRTSP on M1 at 15W: `k*` = -40.7 J/m, CI (-55.5, -35.8), all 10 runs complete.
+
+
 ## 6. Threats to validity
 
 1. **Simulated locomotion.** Distance comes from Gazebo; real wheel slip, battery state and motor efficiency are not modelled, and `k_loco` is modelled, not measured (next item).
@@ -139,7 +236,9 @@ Harness (`harness/run.py`): sim → SLAM + Nav2 → recorder → planner, one pr
 ## Appendix B. Reproducing every number
 
 ```bash
-python3 analysis/make_figures.py && python3 analysis/fill_report.py
+python3 analysis/make_figures.py                                                # Part 1 -> analysis/out
+python3 analysis/make_figures.py --logs <part2 logs> --out analysis/out_part2   # Part 2: Block Q from logs/, Block E + idle from the Jetson
+python3 analysis/fill_report.py --extra part2=analysis/out_part2/numbers.json
 ```
 
 Inputs: 261 runs, logs digest `62f913b5d1d59375`.

@@ -34,7 +34,7 @@ Three planners behind one harness, each the authors' or a maintained implementat
 
 - Maps: M1 AWS small house, M2 office corridor (ours), M3 AWS small warehouse, converted to Ignition Fortress; ground truth rasterized from the world geometry (`maps/`).
 - Start poses: 20 per map, seed 249, ≥ 0.35 m clearance, ≥ 1.5 m apart (`configs/start_poses/`).
-- Blocks: Q (quality, laptops): {{inputs.runs_per_block.Q|int}} runs; E (energy, Jetson): {{inputs.runs_per_block.E|int}} runs; invalid runs rerun: {{inputs.invalid_runs|int}}.
+- Blocks (Part 1; Part 2 counts are in Section 5.5): Q (quality, laptops): {{inputs.runs_per_block.Q|int}} runs; E (energy, Jetson): {{inputs.runs_per_block.E|int}} runs; invalid runs rerun: {{inputs.invalid_runs|int}}.
 - Metrics and statistics exactly as pre-registered: `d_95`, energy above idle, decision latency; bootstrap CI of the median paired difference, Wilcoxon, Holm across maps.
 
 ### 4.1 Two parts: Part 1 on WSL as pre-registered, Part 2 on native Ubuntu with fixes
@@ -79,6 +79,8 @@ At start pose 1, the share of rays within 0.1 m of the ground truth rose from 70
 
 ## 5. Results
 
+Sections 5.1 to 5.4 are Part 1 (WSL, as pre-registered, `m3_warehouse`, figures in `analysis/out/`). Section 5.5 is Part 2 (native Ubuntu with fixes D1–D4, `m3_warehouse_lf`, figures in `analysis/out_part2/`).
+
 ### 5.1 Q1: exploration quality (Block Q)
 
 ![Figure 2: coverage vs. distance](../../analysis/out/fig_q1_coverage.png)
@@ -117,6 +119,101 @@ Log-log slope of latency on `n_frontiers` (95% cluster-bootstrap CI), low power 
 
 Break-even `k*` on M1 at 7W: MRTSP {{q3.break_even.m1_house.7W.mrtsp.k_star_J_per_m|f2}} J/m (CI {{q3.break_even.m1_house.7W.mrtsp.k_star_ci.0|f2}} to {{q3.break_even.m1_house.7W.mrtsp.k_star_ci.1|f2}}), roadmap {{q3.break_even.m1_house.7W.roadmap.k_star_J_per_m|f2}} J/m. Information-aware selection pays off when the robot's locomotion cost exceeds `k*`; a negative `k*` means it also used less board energy, so it wins at any `k_loco` (MRTSP dominates on M1 at 7W: {{q3.break_even.m1_house.7W.mrtsp.dominates}}). TODO: compare with the cited `k_loco` range for a TurtleBot-class base.
 
+### 5.5 Part 2 results (native Ubuntu, fixes D1–D4, `m3_warehouse_lf`)
+
+<!-- Every number in this section is a placeholder filled from analysis/out_part2/numbers.json, passed to
+fill_report.py as `--extra part2=analysis/out_part2/numbers.json`. Part 2 logs: Block Q from logs/ (PC),
+Block E and idle baselines from the Jetson (logs_jetson/). -->
+
+Part 2 reran Blocks Q and E with the fixes of Section 4.1. Inputs: {{part2.inputs.n_runs|int}} runs (Block Q {{part2.inputs.runs_per_block.Q|int}}, Block E {{part2.inputs.runs_per_block.E|int}}, invalid and rerun {{part2.inputs.invalid_runs|int}}), {{part2.inputs.n_idle_baselines|int}} idle baselines, logs digest `{{part2.inputs.logs_digest}}`. Only {{part2.distance_metric.block_q_censored_d95_fraction|pct}} of Block Q runs are censored for `d_95` (Part 1: {{distance_metric.block_q_censored_d95_fraction|pct}}), so the pre-registered switch rule keeps `d_95` as the primary distance in Part 2 (Part 1 had to fall back to `d_60`). The warehouse world changed (`m3_warehouse_lf`), so warehouse rows are not comparable with Part 1.
+
+**Outcomes per cell** (complete / stuck / timeout):
+
+| map | method | Block Q (15 poses) | Block E 7W (5 poses) | Block E 15W (5 poses) |
+|-----|--------|----|----|----|
+| M1 house | nearest | {{part2.outcome_counts.Q.m1_house.nearest.laptop.complete|int}} / {{part2.outcome_counts.Q.m1_house.nearest.laptop.stuck|int}} / {{part2.outcome_counts.Q.m1_house.nearest.laptop.timeout|int}} | {{part2.outcome_counts.E.m1_house.nearest.7W.complete|int}} / {{part2.outcome_counts.E.m1_house.nearest.7W.stuck|int}} / {{part2.outcome_counts.E.m1_house.nearest.7W.timeout|int}} | {{part2.outcome_counts.E.m1_house.nearest.15W.complete|int}} / {{part2.outcome_counts.E.m1_house.nearest.15W.stuck|int}} / {{part2.outcome_counts.E.m1_house.nearest.15W.timeout|int}} |
+| M1 house | mrtsp | {{part2.outcome_counts.Q.m1_house.mrtsp.laptop.complete|int}} / {{part2.outcome_counts.Q.m1_house.mrtsp.laptop.stuck|int}} / {{part2.outcome_counts.Q.m1_house.mrtsp.laptop.timeout|int}} | {{part2.outcome_counts.E.m1_house.mrtsp.7W.complete|int}} / {{part2.outcome_counts.E.m1_house.mrtsp.7W.stuck|int}} / {{part2.outcome_counts.E.m1_house.mrtsp.7W.timeout|int}} | {{part2.outcome_counts.E.m1_house.mrtsp.15W.complete|int}} / {{part2.outcome_counts.E.m1_house.mrtsp.15W.stuck|int}} / {{part2.outcome_counts.E.m1_house.mrtsp.15W.timeout|int}} |
+| M1 house | roadmap | {{part2.outcome_counts.Q.m1_house.roadmap.laptop.complete|int}} / {{part2.outcome_counts.Q.m1_house.roadmap.laptop.stuck|int}} / {{part2.outcome_counts.Q.m1_house.roadmap.laptop.timeout|int}} | {{part2.outcome_counts.E.m1_house.roadmap.7W.complete|int}} / {{part2.outcome_counts.E.m1_house.roadmap.7W.stuck|int}} / {{part2.outcome_counts.E.m1_house.roadmap.7W.timeout|int}} | {{part2.outcome_counts.E.m1_house.roadmap.15W.complete|int}} / {{part2.outcome_counts.E.m1_house.roadmap.15W.stuck|int}} / {{part2.outcome_counts.E.m1_house.roadmap.15W.timeout|int}} |
+| M2 office | nearest | {{part2.outcome_counts.Q.m2_office.nearest.laptop.complete|int}} / {{part2.outcome_counts.Q.m2_office.nearest.laptop.stuck|int}} / {{part2.outcome_counts.Q.m2_office.nearest.laptop.timeout|int}} | {{part2.outcome_counts.E.m2_office.nearest.7W.complete|int}} / {{part2.outcome_counts.E.m2_office.nearest.7W.stuck|int}} / {{part2.outcome_counts.E.m2_office.nearest.7W.timeout|int}} | {{part2.outcome_counts.E.m2_office.nearest.15W.complete|int}} / {{part2.outcome_counts.E.m2_office.nearest.15W.stuck|int}} / {{part2.outcome_counts.E.m2_office.nearest.15W.timeout|int}} |
+| M2 office | mrtsp | {{part2.outcome_counts.Q.m2_office.mrtsp.laptop.complete|int}} / {{part2.outcome_counts.Q.m2_office.mrtsp.laptop.stuck|int}} / {{part2.outcome_counts.Q.m2_office.mrtsp.laptop.timeout|int}} | {{part2.outcome_counts.E.m2_office.mrtsp.7W.complete|int}} / {{part2.outcome_counts.E.m2_office.mrtsp.7W.stuck|int}} / {{part2.outcome_counts.E.m2_office.mrtsp.7W.timeout|int}} | {{part2.outcome_counts.E.m2_office.mrtsp.15W.complete|int}} / {{part2.outcome_counts.E.m2_office.mrtsp.15W.stuck|int}} / {{part2.outcome_counts.E.m2_office.mrtsp.15W.timeout|int}} |
+| M2 office | roadmap | {{part2.outcome_counts.Q.m2_office.roadmap.laptop.complete|int}} / {{part2.outcome_counts.Q.m2_office.roadmap.laptop.stuck|int}} / {{part2.outcome_counts.Q.m2_office.roadmap.laptop.timeout|int}} | {{part2.outcome_counts.E.m2_office.roadmap.7W.complete|int}} / {{part2.outcome_counts.E.m2_office.roadmap.7W.stuck|int}} / {{part2.outcome_counts.E.m2_office.roadmap.7W.timeout|int}} | {{part2.outcome_counts.E.m2_office.roadmap.15W.complete|int}} / {{part2.outcome_counts.E.m2_office.roadmap.15W.stuck|int}} / {{part2.outcome_counts.E.m2_office.roadmap.15W.timeout|int}} |
+| M3 warehouse (lf) | nearest | {{part2.outcome_counts.Q.m3_warehouse_lf.nearest.laptop.complete|int}} / {{part2.outcome_counts.Q.m3_warehouse_lf.nearest.laptop.stuck|int}} / {{part2.outcome_counts.Q.m3_warehouse_lf.nearest.laptop.timeout|int}} | {{part2.outcome_counts.E.m3_warehouse_lf.nearest.7W.complete|int}} / {{part2.outcome_counts.E.m3_warehouse_lf.nearest.7W.stuck|int}} / {{part2.outcome_counts.E.m3_warehouse_lf.nearest.7W.timeout|int}} | {{part2.outcome_counts.E.m3_warehouse_lf.nearest.15W.complete|int}} / {{part2.outcome_counts.E.m3_warehouse_lf.nearest.15W.stuck|int}} / {{part2.outcome_counts.E.m3_warehouse_lf.nearest.15W.timeout|int}} |
+| M3 warehouse (lf) | mrtsp | {{part2.outcome_counts.Q.m3_warehouse_lf.mrtsp.laptop.complete|int}} / {{part2.outcome_counts.Q.m3_warehouse_lf.mrtsp.laptop.stuck|int}} / {{part2.outcome_counts.Q.m3_warehouse_lf.mrtsp.laptop.timeout|int}} | {{part2.outcome_counts.E.m3_warehouse_lf.mrtsp.7W.complete|int}} / {{part2.outcome_counts.E.m3_warehouse_lf.mrtsp.7W.stuck|int}} / {{part2.outcome_counts.E.m3_warehouse_lf.mrtsp.7W.timeout|int}} | {{part2.outcome_counts.E.m3_warehouse_lf.mrtsp.15W.complete|int}} / {{part2.outcome_counts.E.m3_warehouse_lf.mrtsp.15W.stuck|int}} / {{part2.outcome_counts.E.m3_warehouse_lf.mrtsp.15W.timeout|int}} |
+| M3 warehouse (lf) | roadmap | {{part2.outcome_counts.Q.m3_warehouse_lf.roadmap.laptop.complete|int}} / {{part2.outcome_counts.Q.m3_warehouse_lf.roadmap.laptop.stuck|int}} / {{part2.outcome_counts.Q.m3_warehouse_lf.roadmap.laptop.timeout|int}} | {{part2.outcome_counts.E.m3_warehouse_lf.roadmap.7W.complete|int}} / {{part2.outcome_counts.E.m3_warehouse_lf.roadmap.7W.stuck|int}} / {{part2.outcome_counts.E.m3_warehouse_lf.roadmap.7W.timeout|int}} | {{part2.outcome_counts.E.m3_warehouse_lf.roadmap.15W.complete|int}} / {{part2.outcome_counts.E.m3_warehouse_lf.roadmap.15W.stuck|int}} / {{part2.outcome_counts.E.m3_warehouse_lf.roadmap.15W.timeout|int}} |
+
+**Q1, exploration quality (Block Q).**
+
+![Figure 6: Part 2 coverage vs. distance](../../analysis/out_part2/fig_q1_coverage.png)
+
+| map | MRTSP vs nearest: median Δd_95 (95% CI) | rel. | Holm p | censored | roadmap vs nearest: median Δd_95 (95% CI) | rel. | Holm p | censored |
+|-----|----|----|----|----|----|----|----|----|
+| M1 house | {{part2.q1.mrtsp.m1_house.median_diff|f1}} m ({{part2.q1.mrtsp.m1_house.ci_low|f1}}, {{part2.q1.mrtsp.m1_house.ci_high|f1}}) | {{part2.q1.mrtsp.m1_house.median_rel|pct}} | {{part2.q1.mrtsp.m1_house.p_holm|p}} | {{part2.q1.mrtsp.m1_house.n_censored|int}} / {{part2.q1.mrtsp.m1_house.n|int}} | {{part2.q1.roadmap.m1_house.median_diff|f1}} m ({{part2.q1.roadmap.m1_house.ci_low|f1}}, {{part2.q1.roadmap.m1_house.ci_high|f1}}) | {{part2.q1.roadmap.m1_house.median_rel|pct}} | {{part2.q1.roadmap.m1_house.p_holm|p}} | {{part2.q1.roadmap.m1_house.n_censored|int}} / {{part2.q1.roadmap.m1_house.n|int}} |
+| M2 office | {{part2.q1.mrtsp.m2_office.median_diff|f1}} m ({{part2.q1.mrtsp.m2_office.ci_low|f1}}, {{part2.q1.mrtsp.m2_office.ci_high|f1}}) | {{part2.q1.mrtsp.m2_office.median_rel|pct}} | {{part2.q1.mrtsp.m2_office.p_holm|p}} | {{part2.q1.mrtsp.m2_office.n_censored|int}} / {{part2.q1.mrtsp.m2_office.n|int}} | {{part2.q1.roadmap.m2_office.median_diff|f1}} m ({{part2.q1.roadmap.m2_office.ci_low|f1}}, {{part2.q1.roadmap.m2_office.ci_high|f1}}) | {{part2.q1.roadmap.m2_office.median_rel|pct}} | {{part2.q1.roadmap.m2_office.p_holm|p}} | {{part2.q1.roadmap.m2_office.n_censored|int}} / {{part2.q1.roadmap.m2_office.n|int}} |
+| M3 warehouse (lf) | {{part2.q1.mrtsp.m3_warehouse_lf.median_diff|f1}} m ({{part2.q1.mrtsp.m3_warehouse_lf.ci_low|f1}}, {{part2.q1.mrtsp.m3_warehouse_lf.ci_high|f1}}) | {{part2.q1.mrtsp.m3_warehouse_lf.median_rel|pct}} | {{part2.q1.mrtsp.m3_warehouse_lf.p_holm|p}} | {{part2.q1.mrtsp.m3_warehouse_lf.n_censored|int}} / {{part2.q1.mrtsp.m3_warehouse_lf.n|int}} | {{part2.q1.roadmap.m3_warehouse_lf.median_diff|f1}} m ({{part2.q1.roadmap.m3_warehouse_lf.ci_low|f1}}, {{part2.q1.roadmap.m3_warehouse_lf.ci_high|f1}}) | {{part2.q1.roadmap.m3_warehouse_lf.median_rel|pct}} | {{part2.q1.roadmap.m3_warehouse_lf.p_holm|p}} | {{part2.q1.roadmap.m3_warehouse_lf.n_censored|int}} / {{part2.q1.roadmap.m3_warehouse_lf.n|int}} |
+
+Censored pairs use the total distance driven, so a method that gets stuck early looks short. Read the table with the outcome counts above:
+
+- MRTSP on M1 is the clearest result of the study. It completed every run, as did nearest, with a median relative change in `d_95` of {{part2.q1.mrtsp.m1_house.median_rel|pct}} (Holm p {{part2.q1.mrtsp.m1_house.p_holm|p}}, no censored pairs), so H1 holds for MRTSP on M1 (supported: {{part2.q1.mrtsp.m1_house.h1_supported}}).
+- MRTSP on M2 completed every run but is not shorter than nearest (Holm p {{part2.q1.mrtsp.m2_office.p_holm|p}}). The {{part2.q1.mrtsp.m2_office.n_censored|int}} censored pairs come from nearest's stuck runs.
+- roadmap on M2 is formally significant (Holm p {{part2.q1.roadmap.m2_office.p_holm|p}}), but {{part2.q1.roadmap.m2_office.n_censored|int}} of {{part2.q1.roadmap.m2_office.n|int}} pairs are censored, mostly roadmap getting stuck. The shorter distance is the result of stopping early, not of better exploration, so we do not count it as support for H1.
+- roadmap on M1 does not differ from nearest (Holm p {{part2.q1.roadmap.m1_house.p_holm|p}}).
+- On `m3_warehouse_lf` almost every pair is censored for both methods (MRTSP {{part2.q1.mrtsp.m3_warehouse_lf.n_censored|int}}, roadmap {{part2.q1.roadmap.m3_warehouse_lf.n_censored|int}} of 15). Only 1 or 2 of 15 runs per method reach 95% within the time limit, so Q1 cannot be answered there.
+
+**Q2, compute on the Jetson (Block E).** Decision latency and the share of cycles that missed the 1 s replanning period:
+
+| map | method | p95 latency 7W | p95 latency 15W | deadline misses 7W | deadline misses 15W |
+|-----|--------|----|----|----|----|
+| M1 house | nearest | {{part2.q2.nearest.m1_house.7W.latency_p95_s|ms}} | {{part2.q2.nearest.m1_house.15W.latency_p95_s|ms}} | {{part2.q2.nearest.m1_house.7W.deadline_miss_rate|pct}} | {{part2.q2.nearest.m1_house.15W.deadline_miss_rate|pct}} |
+| M1 house | mrtsp | {{part2.q2.mrtsp.m1_house.7W.latency_p95_s|ms}} | {{part2.q2.mrtsp.m1_house.15W.latency_p95_s|ms}} | {{part2.q2.mrtsp.m1_house.7W.deadline_miss_rate|pct}} | {{part2.q2.mrtsp.m1_house.15W.deadline_miss_rate|pct}} |
+| M1 house | roadmap | {{part2.q2.roadmap.m1_house.7W.latency_p95_s|ms}} | {{part2.q2.roadmap.m1_house.15W.latency_p95_s|ms}} | {{part2.q2.roadmap.m1_house.7W.deadline_miss_rate|pct}} | {{part2.q2.roadmap.m1_house.15W.deadline_miss_rate|pct}} |
+| M2 office | nearest | {{part2.q2.nearest.m2_office.7W.latency_p95_s|ms}} | {{part2.q2.nearest.m2_office.15W.latency_p95_s|ms}} | {{part2.q2.nearest.m2_office.7W.deadline_miss_rate|pct}} | {{part2.q2.nearest.m2_office.15W.deadline_miss_rate|pct}} |
+| M2 office | mrtsp | {{part2.q2.mrtsp.m2_office.7W.latency_p95_s|ms}} | {{part2.q2.mrtsp.m2_office.15W.latency_p95_s|ms}} | {{part2.q2.mrtsp.m2_office.7W.deadline_miss_rate|pct}} | {{part2.q2.mrtsp.m2_office.15W.deadline_miss_rate|pct}} |
+| M2 office | roadmap | {{part2.q2.roadmap.m2_office.7W.latency_p95_s|ms}} | {{part2.q2.roadmap.m2_office.15W.latency_p95_s|ms}} | {{part2.q2.roadmap.m2_office.7W.deadline_miss_rate|pct}} | {{part2.q2.roadmap.m2_office.15W.deadline_miss_rate|pct}} |
+| M3 warehouse (lf) | nearest | {{part2.q2.nearest.m3_warehouse_lf.7W.latency_p95_s|ms}} | {{part2.q2.nearest.m3_warehouse_lf.15W.latency_p95_s|ms}} | {{part2.q2.nearest.m3_warehouse_lf.7W.deadline_miss_rate|pct}} | {{part2.q2.nearest.m3_warehouse_lf.15W.deadline_miss_rate|pct}} |
+| M3 warehouse (lf) | mrtsp | {{part2.q2.mrtsp.m3_warehouse_lf.7W.latency_p95_s|ms}} | {{part2.q2.mrtsp.m3_warehouse_lf.15W.latency_p95_s|ms}} | {{part2.q2.mrtsp.m3_warehouse_lf.7W.deadline_miss_rate|pct}} | {{part2.q2.mrtsp.m3_warehouse_lf.15W.deadline_miss_rate|pct}} |
+| M3 warehouse (lf) | roadmap | {{part2.q2.roadmap.m3_warehouse_lf.7W.latency_p95_s|ms}} | {{part2.q2.roadmap.m3_warehouse_lf.15W.latency_p95_s|ms}} | {{part2.q2.roadmap.m3_warehouse_lf.7W.deadline_miss_rate|pct}} | {{part2.q2.roadmap.m3_warehouse_lf.15W.deadline_miss_rate|pct}} |
+
+![Figure 7: Part 2 decision latency](../../analysis/out_part2/fig_q2_latency.png)
+
+nearest and MRTSP stay far below the 1 s period at both power modes and never miss a deadline. roadmap is the expensive method:
+
+- At 7W, its p95 latency is {{part2.q2.roadmap.m1_house.7W.latency_p95_s|ms}} on M1 and {{part2.q2.roadmap.m3_warehouse_lf.7W.latency_p95_s|ms}} on the warehouse.
+- It misses {{part2.q2.roadmap.m1_house.7W.deadline_miss_rate|pct}} of its deadlines on M1 at 7W.
+- 15W helps but does not remove the misses ({{part2.q2.roadmap.m1_house.15W.deadline_miss_rate|pct}} on M1, {{part2.q2.roadmap.m3_warehouse_lf.15W.deadline_miss_rate|pct}} on the warehouse).
+
+Energy per run (full table: `analysis/out_part2/tables/block_e_energy.csv`) scales with how long the run lasted. Stuck runs end early, so energy is compared only through the paired Q3 analysis below and with that caveat.
+
+**H2, latency vs. number of frontiers** (log-log slope, 95% cluster-bootstrap CI):
+
+| method | 7W | 15W |
+|--------|----|----|
+| nearest | {{part2.h2.nearest.7W.slope|f2}} ({{part2.h2.nearest.7W.ci_low|f2}}, {{part2.h2.nearest.7W.ci_high|f2}}) | {{part2.h2.nearest.15W.slope|f2}} ({{part2.h2.nearest.15W.ci_low|f2}}, {{part2.h2.nearest.15W.ci_high|f2}}) |
+| mrtsp | {{part2.h2.mrtsp.7W.slope|f2}} ({{part2.h2.mrtsp.7W.ci_low|f2}}, {{part2.h2.mrtsp.7W.ci_high|f2}}) | {{part2.h2.mrtsp.15W.slope|f2}} ({{part2.h2.mrtsp.15W.ci_low|f2}}, {{part2.h2.mrtsp.15W.ci_high|f2}}) |
+| roadmap | {{part2.h2.roadmap.7W.slope|f2}} ({{part2.h2.roadmap.7W.ci_low|f2}}, {{part2.h2.roadmap.7W.ci_high|f2}}) | {{part2.h2.roadmap.15W.slope|f2}} ({{part2.h2.roadmap.15W.ci_low|f2}}, {{part2.h2.roadmap.15W.ci_high|f2}}) |
+
+![Figure 8: Part 2 latency vs. n_frontiers](../../analysis/out_part2/fig_h2_scaling.png)
+
+**Q3, the trade-off** (distance `{{part2.q3.distance_metric}}`, break-even `k*` in J/m, paired by pose, 5 pairs per cell; H3 needs the upper CI bound below `k_loco` = {{part2.q3.k_loco_min_J_per_m|f1}} J/m):
+
+| map | mode | MRTSP `k*` (CI) | MRTSP H3 | roadmap `k*` (CI) | roadmap H3 |
+|-----|------|----|----|----|----|
+| M1 house | 7W | {{part2.q3.break_even.m1_house.7W.mrtsp.k_star_J_per_m|f1}} ({{part2.q3.break_even.m1_house.7W.mrtsp.k_star_ci.0|f1}}, {{part2.q3.break_even.m1_house.7W.mrtsp.k_star_ci.1|f1}}) | {{part2.q3.break_even.m1_house.7W.mrtsp.h3_supported}} | {{part2.q3.break_even.m1_house.7W.roadmap.k_star_J_per_m|f1}} ({{part2.q3.break_even.m1_house.7W.roadmap.k_star_ci.0|f1}}, {{part2.q3.break_even.m1_house.7W.roadmap.k_star_ci.1|f1}}) | {{part2.q3.break_even.m1_house.7W.roadmap.h3_supported}} |
+| M1 house | 15W | {{part2.q3.break_even.m1_house.15W.mrtsp.k_star_J_per_m|f1}} ({{part2.q3.break_even.m1_house.15W.mrtsp.k_star_ci.0|f1}}, {{part2.q3.break_even.m1_house.15W.mrtsp.k_star_ci.1|f1}}) | {{part2.q3.break_even.m1_house.15W.mrtsp.h3_supported}} | {{part2.q3.break_even.m1_house.15W.roadmap.k_star_J_per_m|f1}} ({{part2.q3.break_even.m1_house.15W.roadmap.k_star_ci.0|f1}}, {{part2.q3.break_even.m1_house.15W.roadmap.k_star_ci.1|f1}}) | {{part2.q3.break_even.m1_house.15W.roadmap.h3_supported}} |
+| M2 office | 7W | {{part2.q3.break_even.m2_office.7W.mrtsp.k_star_J_per_m|f1}} ({{part2.q3.break_even.m2_office.7W.mrtsp.k_star_ci.0|f1}}, {{part2.q3.break_even.m2_office.7W.mrtsp.k_star_ci.1|f1}}) | {{part2.q3.break_even.m2_office.7W.mrtsp.h3_supported}} | {{part2.q3.break_even.m2_office.7W.roadmap.k_star_J_per_m|f1}} ({{part2.q3.break_even.m2_office.7W.roadmap.k_star_ci.0|f1}}, {{part2.q3.break_even.m2_office.7W.roadmap.k_star_ci.1|f1}}) | {{part2.q3.break_even.m2_office.7W.roadmap.h3_supported}} |
+| M2 office | 15W | {{part2.q3.break_even.m2_office.15W.mrtsp.k_star_J_per_m|f1}} ({{part2.q3.break_even.m2_office.15W.mrtsp.k_star_ci.0|f1}}, {{part2.q3.break_even.m2_office.15W.mrtsp.k_star_ci.1|f1}}) | {{part2.q3.break_even.m2_office.15W.mrtsp.h3_supported}} | {{part2.q3.break_even.m2_office.15W.roadmap.k_star_J_per_m|f1}} ({{part2.q3.break_even.m2_office.15W.roadmap.k_star_ci.0|f1}}, {{part2.q3.break_even.m2_office.15W.roadmap.k_star_ci.1|f1}}) | {{part2.q3.break_even.m2_office.15W.roadmap.h3_supported}} |
+| M3 warehouse (lf) | 7W | {{part2.q3.break_even.m3_warehouse_lf.7W.mrtsp.k_star_J_per_m|f1}} ({{part2.q3.break_even.m3_warehouse_lf.7W.mrtsp.k_star_ci.0|f1}}, {{part2.q3.break_even.m3_warehouse_lf.7W.mrtsp.k_star_ci.1|f1}}) | {{part2.q3.break_even.m3_warehouse_lf.7W.mrtsp.h3_supported}} | {{part2.q3.break_even.m3_warehouse_lf.7W.roadmap.k_star_J_per_m|f1}} ({{part2.q3.break_even.m3_warehouse_lf.7W.roadmap.k_star_ci.0|f1}}, {{part2.q3.break_even.m3_warehouse_lf.7W.roadmap.k_star_ci.1|f1}}) | {{part2.q3.break_even.m3_warehouse_lf.7W.roadmap.h3_supported}} |
+| M3 warehouse (lf) | 15W | {{part2.q3.break_even.m3_warehouse_lf.15W.mrtsp.k_star_J_per_m|f1}} ({{part2.q3.break_even.m3_warehouse_lf.15W.mrtsp.k_star_ci.0|f1}}, {{part2.q3.break_even.m3_warehouse_lf.15W.mrtsp.k_star_ci.1|f1}}) | {{part2.q3.break_even.m3_warehouse_lf.15W.mrtsp.h3_supported}} | {{part2.q3.break_even.m3_warehouse_lf.15W.roadmap.k_star_J_per_m|f1}} ({{part2.q3.break_even.m3_warehouse_lf.15W.roadmap.k_star_ci.0|f1}}, {{part2.q3.break_even.m3_warehouse_lf.15W.roadmap.k_star_ci.1|f1}}) | {{part2.q3.break_even.m3_warehouse_lf.15W.roadmap.h3_supported}} |
+
+![Figure 9: Part 2 d_95 vs. energy above idle](../../analysis/out_part2/fig_q3_pareto.png)
+
+`k*` is negative in almost every cell. The information-aware method then used less board energy over the mission and drove less, because board energy is dominated by mission length. Two cautions apply:
+
+- With 5 pairs, most upper CI bounds cannot be computed (n/a), so H3 is supported in only a few cells.
+- A method that gets stuck early also uses less energy. The supported roadmap cells (M2 at 7W, warehouse at 7W) are cells where roadmap was stuck in most runs, so they are not evidence for H3.
+
+The one H3 result backed by complete runs is MRTSP on M1 at 15W: `k*` = {{part2.q3.break_even.m1_house.15W.mrtsp.k_star_J_per_m|f1}} J/m, CI ({{part2.q3.break_even.m1_house.15W.mrtsp.k_star_ci.0|f1}}, {{part2.q3.break_even.m1_house.15W.mrtsp.k_star_ci.1|f1}}), all 10 runs complete.
+
+
 ## 6. Threats to validity
 
 1. **Simulated locomotion.** Distance comes from Gazebo; real wheel slip, battery state and motor efficiency are not modelled, and `k_loco` is modelled, not measured (next item).
@@ -139,7 +236,9 @@ Harness (`harness/run.py`): sim → SLAM + Nav2 → recorder → planner, one pr
 ## Appendix B. Reproducing every number
 
 ```bash
-python3 analysis/make_figures.py && python3 analysis/fill_report.py
+python3 analysis/make_figures.py                                                # Part 1 -> analysis/out
+python3 analysis/make_figures.py --logs <part2 logs> --out analysis/out_part2   # Part 2: Block Q from logs/, Block E + idle from the Jetson
+python3 analysis/fill_report.py --extra part2=analysis/out_part2/numbers.json
 ```
 
 Inputs: {{inputs.n_runs|int}} runs, logs digest `{{inputs.logs_digest}}`.

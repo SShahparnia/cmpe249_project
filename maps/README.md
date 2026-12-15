@@ -1,6 +1,6 @@
 # maps
 
-World files and ground truth for every map (Module 10). Map names are the ones in Section 0.1 of `instructions.md`.
+World files and ground truth for every map (Module 10). Map names follow `docs/log_format.md`.
 
 ## Layout of one map folder
 
@@ -49,7 +49,7 @@ Known limits of a single-plane cut:
 
 | Tool | Map |
 |------|-----|
-| `tools/make_office.py` | M2 office corridor (`--copies 2 --name m2_office_2x` for the Module 21 ablation) |
+| `tools/make_office.py` | M2 office corridor |
 | `tools/convert_aws_world.py` | M1 house, M3 warehouse from the AWS RoboMaker Classic worlds |
 | `tools/floor.py` | shared: the visual floor is a grid of 2 m box tiles. The TB4's cliff sensors are short downward `gpu_lidar` rays; under software rendering (WSL, no GPU) they miss a floor drawn as one big surface (a `<plane>` or one 100 m box) and report a cliff everywhere, and the Create 3's cliff reflex then blocks every Nav2 command. Tiles fix it (tested in WSL, 2026-11-23). |
 

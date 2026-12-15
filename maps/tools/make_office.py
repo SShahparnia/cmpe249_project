@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Generate the M2 office-corridor world (Module 10 step 2; Module 21 for the 2x copy).
+"""Generate the M2 office-corridor world (Module 10 step 2).
 
     python3 maps/tools/make_office.py                          # maps/m2_office/m2_office.sdf
-    python3 maps/tools/make_office.py --copies 2 --name m2_office_2x
 
 One layout unit is 12 m x 10.3 m: a 2 m corridor along x, three 4 m rooms to the north
 and two 6 m rooms to the south, each opening onto the corridor through a 0.9 m doorway.
 The middle and east north rooms also connect through an inner door, so the robot can
 loop. Furniture is solid boxes, so every piece crosses the lidar plane the same way in
-Gazebo and in the ground truth. `--copies k` repeats the unit k times along x
-(Module 21: "repeat the layout, do not redesign it"); the corridor runs straight through.
+Gazebo and in the ground truth.
 
 The building is centred on the world origin, so the default spawn (0, 0) is in the
 corridor. Everything is deterministic: the same arguments always write the same file.
@@ -172,10 +170,10 @@ def build(copies: int) -> list:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--copies", type=int, default=1)
     ap.add_argument("--name", default="m2_office")
     ap.add_argument("--out", help="default: maps/<name>/<name>.sdf")
     a = ap.parse_args(argv)
+    a.copies = 1     # one layout unit (the header below still records copies=1)
     out = a.out or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", a.name, f"{a.name}.sdf")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     args = f"(copies={a.copies}, name={a.name})"

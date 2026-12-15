@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a schedule (Module 19 of instructions.md, step 3).
+"""Run a schedule (Module 19, step 3).
 
     python3 scripts/run_batch.py configs/schedules/Q.csv --machine laptop-a
     python3 scripts/run_batch.py configs/schedules/E_7W.csv --machine jetson -- --jetson --sim-ssh laptop

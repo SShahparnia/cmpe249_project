@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recorder node (Module 12 of instructions.md).
+"""Recorder node (Module 12).
 
     python3 harness/recorder.py --out logs/<run_id> [--map m1_house --start-pose X Y YAW]
 

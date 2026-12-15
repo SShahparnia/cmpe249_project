@@ -1,4 +1,4 @@
-# One planning cycle of an exploration planner (Module 9 of instructions.md).
+# One planning cycle of an exploration planner (Module 9).
 # Published on /exploration/planning_cycle by each method's timing patch:
 # start = right before frontier extraction, end = right after the goal is chosen
 # (before it is sent to Nav2). The patch adds timing only, never logic.

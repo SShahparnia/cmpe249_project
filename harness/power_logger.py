@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Power and compute logger (Module 14 of instructions.md). Runs ON THE JETSON.
+"""Power and compute logger (Module 14). Runs ON THE JETSON.
 
     python3 harness/power_logger.py --out logs/<run_id> \
-        --procs explore,frontier_explorer,rl_planner,async_slam_tool,controller_server,planner_server,bt_navigator,recorder
+        --procs explore,frontier_explorer,roadmap_exploration_server,async_slam_tool,controller_server,planner_server,bt_navigator,recorder
 
 Writes into --out (schemas: docs/log_format.md, Section 0.4), all on one t_wall clock:
 

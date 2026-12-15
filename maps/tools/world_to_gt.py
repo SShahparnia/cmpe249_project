@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ground-truth grids from a Gazebo world (Module 10 of instructions.md, steps 3 to 5).
+"""Ground-truth grids from a Gazebo world (Module 10, steps 3 to 5).
 
     python3 maps/tools/world_to_gt.py maps/<map>            # reads maps/<map>/gt_config.yaml
 

@@ -32,7 +32,7 @@ Each subsystem has two owners and each member owns two subsystems, so no compone
 
 Autonomous exploration, which means mapping an unknown environment with no human in the loop, underpins search-and-rescue robots, warehouse inventory systems, and inspection drones. The decision such a robot makes repeatedly is *where to go next*. Information-aware frontier selection promises shorter exploration paths than the nearest-frontier default, but it costs more computation, and on an embedded board computation costs energy.
 
-We ask one systems question: **is the extra compute and energy of information-aware exploration worth its path and coverage gain on a Jetson Orin Nano?** We compare three published open-source planners behind one harness, `nearest` (m-explore-ros2), `mrtsp` (frontier_exploration_ros2) and `roadmap` (roadmap-explorer), on three structurally different maps with randomized start poses, in ROS 2 Humble and Ignition Gazebo Fortress with identical SLAM and Nav2 settings for every method. Block Q (laptops) measures exploration quality (path length to 95% coverage, `d_95`, with a pre-registered switch to `d_60` if most runs are censored). Block E runs SLAM, Nav2 and the planner on the Jetson at 7 W and 15 W and measures decision latency and planner energy above idle. The main result is a quality vs. energy Pareto trade-off with an energy break-even against a TurtleBot-class locomotion cost. Hypotheses, metrics and tests are fixed in advance in [`docs/preregistration.md`](docs/preregistration.md).
+We ask one systems question: **is the extra compute and energy of information-aware exploration worth its path and coverage gain on a Jetson Orin Nano?** We compare three published open-source planners behind one harness, `nearest` (m-explore-ros2), `mrtsp` (frontier_exploration_ros2) and `roadmap` (roadmap-explorer), on three structurally different maps with randomized start poses, in ROS 2 Humble and Ignition Gazebo Fortress with identical SLAM and Nav2 settings for every method. Block Q (sim PC) measures exploration quality (path length to 95% coverage, `d_95`, with a pre-registered switch to `d_60` if most runs are censored). Block E runs SLAM, Nav2 and the planner on the Jetson at 7 W and 15 W and measures decision latency and planner energy above idle. The main result is a quality vs. energy Pareto trade-off with an energy break-even against a TurtleBot-class locomotion cost. Hypotheses, metrics and tests are fixed in advance in [`docs/preregistration.md`](docs/preregistration.md).
 
 Our contribution is not a new exploration algorithm. It is a rigorous, reproducible, embedded-aware comparison of existing ones, plus an open-source harness that makes future comparisons cheap.
 
@@ -46,7 +46,8 @@ The study ran in two parts. Every number below is in `analysis/out*/numbers.json
 
 | | Part 1: as pre-registered | Part 2: with fixes D1–D4 |
 |---|---|---|
-| Sim machine | Windows 11 + WSL2 (Ubuntu 22.04), CPU rendering | the same PC, native Ubuntu 22.04, GPU rendering |
+| Sim machine | desktop PC (below), Windows 11 + WSL2 (Ubuntu 22.04), CPU rendering | the same PC, native Ubuntu 22.04, GPU rendering |
+| Embedded board | Jetson Orin Nano 8 GB, 7 W and 15 W | the same board |
 | Runs | 261 (27 pilot, 135 Block Q, 90 Block E; 9 invalid, rerun) | 227 (135 Block Q, 90 Block E; 2 invalid, rerun) |
 | Block Q outcomes | 29 complete, 98 stuck, 8 timeout | 77 complete, 44 stuck, 14 timeout |
 | Q1: shorter exploration? | no method, on any map (primary metric `d_60`) | **MRTSP on the house: −41.8% `d_95`** (median 13.4 m vs 22.0 m, Holm p < 0.001); office and warehouse not shorter |
@@ -83,8 +84,8 @@ The final report (Part 1 and Part 2) is submitted separately. Every number in it
 | Methods | `nearest` (m-explore-ros2, `gain_scale` 0), `mrtsp` (frontier_exploration_ros2, greedy MRTSP ordering), `roadmap` (roadmap-explorer). ARiADNE was reproduced against its paper but ends exploration early in our stack, so the pre-set fallback `roadmap` replaces it ([`docs/ariadne_log.md`](docs/ariadne_log.md), [`docs/baseline_provenance.md`](docs/baseline_provenance.md)). |
 | Maps | `m1_house` (AWS small house), `m2_office` (our generator), `m3_warehouse` (AWS small warehouse, Part 1) / `m3_warehouse_lf` (the same world with lidar-visible obstacles, Part 2; `maps/tools/make_lidar_fix_world.py`) ([`maps/`](maps/)) |
 | Start poses | `configs/start_poses/<map>.yaml` (seed 249, frozen) |
-| Block P (pilot) | 27 runs on laptops; sets the sample size and the open parameters ([`docs/pilot_report.md`](docs/pilot_report.md)) |
-| Block Q (quality) | laptops, 3 methods × 3 maps × 15 poses = 135 runs |
+| Block P (pilot) | 27 runs on the sim PC; sets the sample size and the open parameters ([`docs/pilot_report.md`](docs/pilot_report.md)) |
+| Block Q (quality) | sim PC, 3 methods × 3 maps × 15 poses = 135 runs |
 | Block E (energy) | Jetson (Gazebo on the sim machine), 3 methods × 3 maps × 5 poses × {7W, 15W} = 90 runs, plus idle-stack baselines |
 | Shared rules | one SLAM / Nav2 configuration for every method, common replanning period and minimum frontier size ([`docs/common_rules.md`](docs/common_rules.md), [`configs/common.yaml`](configs/common.yaml)) |
 | Outcomes | `complete`, `timeout`, `stuck` (data; the last two censored), `invalid` (infrastructure failure, rerun) ([`docs/preregistration.md`](docs/preregistration.md) Section 4) |
@@ -95,9 +96,11 @@ The final report (Part 1 and Part 2) is submitted separately. Every number in it
 
 | Machine | Stack | Setup |
 |---|---|---|
-| Sim machine: Ubuntu 22.04 laptop | ROS 2 Humble, Ignition Gazebo Fortress, TurtleBot 4 sim, `slam_toolbox`, Nav2, CycloneDDS | [`docs/sim_setup.md`](docs/sim_setup.md) |
-| Sim machine: Windows | the same stack in WSL2 Ubuntu 22.04 (mirrored networking) | [`docs/jetson_setup.md`](docs/jetson_setup.md) Section 4 |
+| Sim machine: Ubuntu 22.04 (Part 2) | ROS 2 Humble, Ignition Gazebo Fortress, TurtleBot 4 sim, `slam_toolbox`, Nav2, CycloneDDS | [`docs/sim_setup.md`](docs/sim_setup.md) |
+| Sim machine: Windows 11 (Part 1) | the same stack in WSL2 Ubuntu 22.04 (mirrored networking) | [`docs/jetson_setup.md`](docs/jetson_setup.md) Section 4 |
 | Jetson Orin Nano 8 GB | JetPack 7 (L4T R39.2, Ubuntu 24.04); ROS 2 Humble in a container with host networking (`docker/jetson/`, `scripts/jetson/ros.sh`); power from the INA3221 rails in sysfs | [`docs/jetson_setup.md`](docs/jetson_setup.md), [`docs/power_modes.md`](docs/power_modes.md) |
+
+Hardware used for every reported result: one desktop sim PC (AMD Ryzen 9 5900X, 64 GB DDR4, NVIDIA RTX 3060 12 GB), dual-booted Windows 11 for Part 1 and Ubuntu 22.04 for Part 2, and one NVIDIA Jetson Orin Nano 8 GB developer kit.
 
 Humble (not Jazzy) so that the sim machines and the Jetson run the same ROS distribution and package versions. The board offers only the 7W and 15W modes (no Super configuration).
 
@@ -115,10 +118,10 @@ scripts/apply_patches.sh        # our patches on top of the pinned submodules in
 
 ### 2. Install and build
 
-Sim machine (Ubuntu 22.04 laptop or WSL2):
+Sim machine (Ubuntu 22.04 or WSL2):
 
 ```bash
-bash scripts/laptop/setup_laptop.sh     # ROS 2 Humble desktop, TB4 sim, slam_toolbox, Nav2, CycloneDDS
+bash scripts/sim/setup_sim_pc.sh       # ROS 2 Humble desktop, TB4 sim, slam_toolbox, Nav2, CycloneDDS
 colcon build --base-paths harness methods \
   --packages-up-to explore_lite frontier_exploration_ros2 roadmap_explorer \
   --cmake-args -DCMAKE_BUILD_TYPE=Release
@@ -153,9 +156,9 @@ Each run writes `logs/<run_id>/` (manifest, poses, maps, planning cycles, Nav2 r
 ### 5. Run the blocks
 
 ```bash
-# Block Q, on the sim machines (one --machine name per laptop)
-python3 scripts/make_schedule.py --block Q --poses 15 --seed 7 --machines laptop-a,laptop-b
-python3 scripts/run_batch.py configs/schedules/Q.csv --machine laptop-a
+# Block Q, on the sim machines (one --machine name per machine)
+python3 scripts/make_schedule.py --block Q --poses 15 --seed 7 --machines pc-a,pc-b
+python3 scripts/run_batch.py configs/schedules/Q.csv --machine pc-a
 
 # Block Q as parallel slots on one PC (how Part 2 ran it). Slot k gets ROS_DOMAIN_ID 49+k and its own
 # Gazebo partition; slots 1-3 keep domain 49 free for the Jetson. Start them ~20 s apart.
@@ -192,7 +195,7 @@ python -m pytest analysis/tests harness/tests scripts/tests
 ### 7. Training, evaluation and inference
 
 - **Training: none.** All three study planners are classical (frontier clustering, TSP-style ordering, roadmap search) and have no learned weights. ARiADNE, the one learned planner, was only reproduced with its authors' released checkpoint ([`docs/ariadne_log.md`](docs/ariadne_log.md)). It is not a study method, so nothing is trained here.
-- **Inference: one planner, one run.** `harness/run.py --block <P|Q|E> --method <nearest|mrtsp|roadmap> --map <map> --pose <i> --power-mode <laptop|7W|15W>` launches Gazebo, SLAM, Nav2, the planner, the recorder and (with `--jetson`) the power logger. It stops at an outcome and writes `logs/<run_id>/`. `python3 analysis/coverage.py logs/<run_id>` recomputes coverage offline, and `python3 analysis/diagnose_stuck.py <logs dir>` explains how runs ended.
+- **Inference: one planner, one run.** `harness/run.py --block <P|Q|E> --method <nearest|mrtsp|roadmap> --map <map> --pose <i> --power-mode <laptop|7W|15W>` (`laptop` is the label for runs with no Jetson, kept for log compatibility) launches Gazebo, SLAM, Nav2, the planner, the recorder and (with `--jetson`) the power logger. It stops at an outcome and writes `logs/<run_id>/`. `python3 analysis/coverage.py logs/<run_id>` recomputes coverage offline, and `python3 analysis/diagnose_stuck.py <logs dir>` explains how runs ended.
 - **Evaluation: the blocks.** `scripts/make_schedule.py` builds the schedules (Part 2: [`configs/schedules/`](configs/schedules/), `Q.csv`, `E_7W.csv`, `E_15W.csv`). `scripts/run_batch.py` runs them (section 5). `analysis/make_figures.py` turns the run folders into `numbers.json`, figures and tables (section 6).
 
 ### 8. How code and logs map to the reported results

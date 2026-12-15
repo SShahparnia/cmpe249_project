@@ -63,13 +63,13 @@ Windows 11 + WSL2 (Ubuntu 22.04, WSLg) runs the full stack, with these workaroun
 ## Jetson link (step 5)
 
 - Link: USB-C (PC `192.168.55.100`, Jetson `192.168.55.1`); a direct Ethernet link with static IPs also works (`docs/jetson_setup.md` Section 4).
-- Check: `bash scripts/jetson/link_test.sh` on the Jetson while the laptop sim runs.
-- SLAM on the Jetson with `use_sim_time:=true` against the laptop sim builds a map: TODO (who / date / screenshot).
-- Block E layout: **Gazebo on the laptop; SLAM, Nav2, planner, recorder and power logger on the Jetson.**
+- Check: `bash scripts/jetson/link_test.sh` on the Jetson while the sim PC runs Gazebo.
+- SLAM on the Jetson with `use_sim_time:=true` against the sim PC builds a map: TODO (who / date / screenshot).
+- Block E layout: **Gazebo on the sim PC; SLAM, Nav2, planner, recorder and power logger on the Jetson.**
 
 ## Who has launched the stack from the README (Gate G0)
 
-| Member | Laptop | Date | OK? |
+| Member | Machine | Date | OK? |
 |--------|--------|------|-----|
 | Shervan | | | |
 | Joey | | | |

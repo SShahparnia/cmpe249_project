@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Module 3, step 1: laptop simulation stack on Ubuntu 22.04.
+# Module 3, step 1: simulation stack on the sim PC (Ubuntu 22.04).
 # ROS 2 Humble + TurtleBot 4 simulator (Ignition Gazebo Fortress) + slam_toolbox + Nav2.
-# Run on each team member's Ubuntu laptop:
-#   bash scripts/laptop/setup_laptop.sh 2>&1 | tee laptop_setup_$(date +%Y%m%d).log
+# Run on the sim PC:
+#   bash scripts/sim/setup_sim_pc.sh 2>&1 | tee sim_setup_$(date +%Y%m%d).log
 set -euxo pipefail
 
 . /etc/os-release

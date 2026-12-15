@@ -11,7 +11,7 @@ Use exactly these strings everywhere: file names, CLI flags, CSV columns and plo
 | `method` | `nearest`, `mrtsp`, `ariadne` (or `roadmap` if the fallback is triggered) |
 | `map` | `m1_house`, `m2_office`, `m3_warehouse`, `m3_warehouse_lf` (Part 2) |
 | `block` | `P` (pilot), `Q` (quality), `E` (energy), `A` (ablation) |
-| `power_mode` | `laptop` for Blocks P and Q; for Block E, the nvpmodel name as listed in `docs/power_modes.md` (e.g. `7W`, `MAXN_SUPER`) |
+| `power_mode` | `laptop` for Blocks P and Q (the label for runs without the Jetson; they ran on the desktop sim PC); for Block E, the nvpmodel name as listed in `docs/power_modes.md` (e.g. `7W`, `MAXN_SUPER`) |
 | `pose` | integer index into `configs/start_poses/<map>.yaml`, starting at 0 |
 
 Run ID format: `<block>_<method>_<map>_p<pose>_<power_mode>_<YYYYmmdd-HHMMSS>`, for example `Q_mrtsp_m1_house_p03_laptop_20261201-021500`.
@@ -40,7 +40,7 @@ logs/<run_id>/
 
 - Every CSV row has **both** `t_wall` (Unix seconds from `time.time()`, float) and, where ROS is involved, `t_ros` (ROS time in seconds, which is sim time when `use_sim_time` is true).
 - Power and CPU data only have `t_wall`. The recorder logs both clocks, so the analysis can map between them.
-- In Block E, run the recorder **on the Jetson**, the same machine as the power logger, so `t_wall` comes from one clock. Still install `chrony` on both machines and sync the laptop to the Jetson (or both to the same server). Record the offset (`chronyc tracking`) in the manifest.
+- In Block E, run the recorder **on the Jetson**, the same machine as the power logger, so `t_wall` comes from one clock. Still install `chrony` on both machines and sync the sim PC to the Jetson (or both to the same server). Record the offset (`chronyc tracking`) in the manifest.
 
 ## 0.4 CSV schemas
 

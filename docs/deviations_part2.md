@@ -73,3 +73,24 @@ Reachable area is 232.5 m² (`m3_warehouse`: 235.5 m²). All 20 start poses rema
 * **The two office "stuck" runs** ended at 91–95% with only frontiers inside walls left.
 * **Warehouse caveat:** the warehouse simulation runs below real time with 3 parallel slots (mean
   RTF 0.62–0.97; house and office 1.00).
+
+## Infrastructure notes (not deviations: no change to what a run measures)
+
+* **Remote sim stop bug (Block E, fixed 2026-12-14).** `harness/run.py` started the remote Gazebo as
+  `cd … && source … && export … && setsid ros2 launch … & echo $! > pidfile`. `&&` binds tighter
+  than `&`, so the whole chain ran in a background subshell and the pid file held that subshell's
+  pid, not the launch's process group: the end-of-run stop signalled nothing and every sim started
+  with `--sim-ssh` kept running on the sim PC. Fixed by ending the setup chain with `;` before
+  `setsid`, plus a backstop that kills any sim-PC process whose environment carries the run's
+  `EB_RUN_ID`. Tested from the Jetson container: the pid file now holds the launch's process group
+  and nothing is left after the stop, also with the pid file removed (backstop alone).
+  Consequences:
+  * the Jetson smoke run of 2026-12-13 23:51 left a headless `m1_house` sim (domain 49, its own
+    Gazebo partition) running on the sim PC for the whole of Block Q (~70% of one core). Block Q used
+    domains 50–52 and partitions `eb_slot1..3`, so it was not connected to Q's runs; it only took CPU.
+    All 135 Q runs were valid; house/office RTF 1.00, warehouse 0.90–0.94.
+  * the first Block E 7W session (2026-12-14 08:23) was stopped after its first run
+    (`E_roadmap_m1_house_p03_7W_20261214-083351`, invalid, RTF ~0.05: the idle-baseline sim was still
+    running in the same partition) and the start of the second (`E_nearest_m1_house_p03_7W_20261214-085407`,
+    interrupted by hand). The first idle baseline (`idle_7W_20261214-082825`) itself is valid (RTF 1.00;
+    its sim stayed up only after it ended). The session was restarted after the fix.

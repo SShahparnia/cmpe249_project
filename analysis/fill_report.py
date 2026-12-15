@@ -2,7 +2,7 @@
 """Fill the report template with numbers from analysis/out/numbers.json (Module 22).
 
     python3 analysis/make_figures.py                  # first: rebuild numbers.json and figures
-    python3 analysis/fill_report.py [--template docs/report/report_template.md] [--out docs/report/report.md]
+    python3 analysis/fill_report.py --template report_template.md --out report.md [--extra part2=analysis/out_part2/numbers.json]
 
 Placeholders in the template:
 
@@ -79,8 +79,8 @@ def fill(template: str, numbers: dict, allow_missing=False):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--numbers", default=os.path.join(HERE, "out", "numbers.json"))
-    ap.add_argument("--template", default=os.path.join(REPO, "docs", "report", "report_template.md"))
-    ap.add_argument("--out", default=os.path.join(REPO, "docs", "report", "report.md"))
+    ap.add_argument("--template", required=True, help="Markdown with {{path|format}} placeholders")
+    ap.add_argument("--out", required=True)
     ap.add_argument("--allow-missing", action="store_true")
     ap.add_argument("--extra", action="append", default=[], metavar="NAME=NUMBERS_JSON",
                     help="also load a second numbers.json under NAME (e.g. part2=analysis/out_part2/numbers.json), "

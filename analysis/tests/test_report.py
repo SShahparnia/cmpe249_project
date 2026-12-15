@@ -16,7 +16,16 @@ import fake_logs  # noqa: E402
 import fill_report  # noqa: E402
 import make_figures  # noqa: E402
 
-TEMPLATE = os.path.join(REPO, "docs", "report", "report_template.md")
+# The keys the final report uses, one of each kind (the report itself is kept outside the repo).
+TEMPLATE_TEXT = """
+{{inputs.n_runs|int}} {{inputs.logs_digest}} {{inputs.runs_per_block.Q|int}} {{inputs.invalid_runs|int}}
+{{q1.mrtsp.m1_house.median_diff|f1}} {{q1.roadmap.m3_warehouse.p_holm|p}} {{q1.mrtsp.m2_office.n_censored|int}}
+{{q2.nearest.m1_house.7W.latency_p95_s|ms}} {{q2.roadmap.m1_house.15W.deadline_miss_rate|pct}}
+{{h2.mrtsp.7W.slope|f2}} {{q3.break_even.m1_house.7W.mrtsp.k_star_J_per_m|f2}}
+{{distance_metric.block_q_censored_d95_fraction|pct}} {{outcome_counts.Q.m1_house.mrtsp.laptop.complete|int}}
+{{part2.q1.mrtsp.m3_warehouse_lf.median_rel|pct}} {{part2.q2.roadmap.m3_warehouse_lf.7W.latency_p95_s|ms}}
+{{part2.outcome_counts.E.m2_office.nearest.15W.stuck|int}} {{part2.q3.break_even.m1_house.15W.mrtsp.h3_supported}}
+"""
 
 
 class TestFill(unittest.TestCase):
@@ -66,8 +75,7 @@ class TestFill(unittest.TestCase):
             for pm in ("7W", "15W"):
                 fake_logs.make_idle(logs2, pm, 5.0)
             numbers["part2"] = make_figures.build(logs2, os.path.join(tmp, "out2"))
-            with open(TEMPLATE, encoding="utf-8") as f:
-                text, missing = fill_report.fill(f.read(), numbers)
+            text, missing = fill_report.fill(TEMPLATE_TEXT, numbers)
             self.assertEqual(missing, [], f"template keys not produced by make_figures: {missing}")
             self.assertNotIn("{{", text)
 

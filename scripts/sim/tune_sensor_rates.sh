@@ -8,8 +8,7 @@
 #   sudo bash scripts/sim/tune_sensor_rates.sh          # apply (then relaunch the sim)
 #   sudo bash scripts/sim/tune_sensor_rates.sh revert   # restore the stock files
 #
-# Edits the installed xacros in /opt/ros/humble (originals kept as *.orig). Inside the
-# Mac container this lasts until `scripts/mac/sim.sh down`.
+# Edits the installed xacros in /opt/ros/humble (originals kept as *.orig).
 # NOT decided for experiments: sensor rates change SLAM input. If the team adopts this,
 # every sim machine must use the same rates and they get recorded in the manifest.
 set -euo pipefail

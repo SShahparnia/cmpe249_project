@@ -27,3 +27,5 @@ logs_diag/
 logs_fix/
 logs_verify/
 configs/diag/
+logs_jetson/
+logs_part1_jetson/

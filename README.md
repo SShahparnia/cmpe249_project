@@ -10,11 +10,9 @@ CMPE 249 Intelligent Autonomous Systems, Fall 2026
 
 ## Team members
 
-- **Shervan Shahparnia**: simulation and infrastructure; evaluation and Jetson deployment
-- **Joey Manivong**: simulation and infrastructure; exploration algorithms
-- **Aaron Sam**: exploration algorithms; evaluation and Jetson deployment
-
-Each subsystem has two owners and each member owns two subsystems, so no component has a single point of failure.
+- **Shervan Shahparnia**: project lead. Initial code framework; Jetson setup and container; Part 1 debugging and fixes; all of Part 2 (native Ubuntu rerun, diagnosis of the stuck runs, fixes D1–D4, both blocks rerun, analysis and report).
+- **Joey Manivong** (Part 1): simulation and evaluation code. Map worlds and ground truth (M1 house, M2 office, M3 warehouse), start poses, run orchestrator, power logger, batch runner, pilot and analysis pipeline, pre-registration draft, WSL2 simulation tests.
+- **Aaron Sam** (Part 1): exploration planners. Literature notes, nearest and MRTSP configurations, the Bookstore baseline benchmark, the planning-cycle timing patches, the baseline provenance table and the ARiADNE adapter.
 
 **Contributions.** Shervan Shahparnia was the primary developer for Part 2 and was responsible for debugging and fixing issues in Part 1. After Shervan set up the initial code Framework, Joey and Aaron completed it.
 

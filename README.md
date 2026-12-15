@@ -206,7 +206,7 @@ python3 analysis/make_figures.py --logs <part2 logs> --out analysis/out_part2
 python3 analysis/fill_report.py --extra part2=analysis/out_part2/numbers.json
 ```
 
-The raw run folders are git-ignored. They are published as three archives (674 MB in total, SHA-256 checksums included) at **[Google Drive: ExploreBench raw logs](TODO-drive-link)**:
+The raw run folders are git-ignored. They are published as three archives (674 MB in total, SHA-256 checksums included) at **[Google Drive: ExploreBench raw logs](https://drive.google.com/drive/folders/1Lt4Aq3uxdBl7fRcPm6WB6OP8BQ-QuTXx?usp=sharing)**:
 
 | Archive | Contents | Rebuilds |
 |---|---|---|

@@ -16,6 +16,8 @@ CMPE 249 Intelligent Autonomous Systems, Fall 2026
 
 Each subsystem has two owners and each member owns two subsystems, so no component has a single point of failure.
 
+**Contributions.** Shervan Shahparnia ran the majority of all code in Part 2 and performed all debugging for Part 1. The other teammates mainly contributed boilerplate code.
+
 ---
 
 ## Selected track
@@ -38,6 +40,31 @@ The plan changed after the TA's feedback on the original proposal (fewer, better
 
 ---
 
+## Results at a glance
+
+The study ran in two parts. Every number below is in `analysis/out*/numbers.json` and the reports.
+
+| | Part 1: as pre-registered | Part 2: with fixes D1–D4 |
+|---|---|---|
+| Sim machine | Windows 11 + WSL2 (Ubuntu 22.04), CPU rendering | the same PC, native Ubuntu 22.04, GPU rendering |
+| Runs | 261 (27 pilot, 135 Block Q, 90 Block E; 9 invalid, rerun) | 227 (135 Block Q, 90 Block E; 2 invalid, rerun) |
+| Block Q outcomes | 29 complete, 98 stuck, 8 timeout | 77 complete, 44 stuck, 14 timeout |
+| Q1: shorter exploration? | no method, on any map (primary metric `d_60`) | **MRTSP on the house: −41.8% `d_95`** (median 13.4 m vs 22.0 m, Holm p < 0.001); office and warehouse not shorter |
+| Q2: compute on the Jetson | nearest and MRTSP ≤ 84 ms p95, no deadline misses; roadmap p95 2627 ms at 7 W on the house | nearest and MRTSP ≤ 92 ms p95, no misses; roadmap p95 5063 ms at 7 W on the house, 45.9% of deadlines missed |
+| Q3: worth it? | not interpretable (energy follows when a run got stuck) | board energy ≈ mission length (r = 0.99); MRTSP on the house at 15 W uses less energy and drives less (k* = −40.7 J/m, H3 supported) |
+| Results | [`analysis/out/`](analysis/out/) (logs digest `62f913b5d1d59375`) | [`analysis/out_part2/`](analysis/out_part2/) (logs digest `4c2084873d2e274c`) |
+
+What changed between the parts, and why, is in [`docs/deviations_part2.md`](docs/deviations_part2.md):
+
+- **D1 (planner patches):** a nearest-frontier reached-goal loop, and roadmap-explorer re-sending goals so that Nav2's recoveries never ran.
+- **D2 (planner configuration):** MRTSP's self-cancelling goal preemption, and roadmap-explorer's 14 Hz tick.
+- **D3 (Nav2):** Regulated Pure Pursuit instead of a stalling DWB; TB4 default tolerances.
+- **D4 (warehouse):** `m3_warehouse_lf`, a world with lidar-visible obstacles.
+
+The full write-up is [`docs/report/report.md`](docs/report/report.md): Part 1 in Sections 5.1–5.4, Part 2 in Section 5.5.
+
+---
+
 ## Assignment 1 deliverables
 
 | Req. | Deliverable | Location |
@@ -54,7 +81,7 @@ The plan changed after the TA's feedback on the original proposal (fewer, better
 | | |
 |---|---|
 | Methods | `nearest` (m-explore-ros2, `gain_scale` 0), `mrtsp` (frontier_exploration_ros2, greedy MRTSP ordering), `roadmap` (roadmap-explorer). ARiADNE was reproduced against its paper but ends exploration early in our stack, so the pre-set fallback `roadmap` replaces it ([`docs/ariadne_log.md`](docs/ariadne_log.md), [`docs/baseline_provenance.md`](docs/baseline_provenance.md)). |
-| Maps | `m1_house` (AWS small house), `m2_office` (our generator), `m3_warehouse` (AWS small warehouse) ([`maps/`](maps/)) |
+| Maps | `m1_house` (AWS small house), `m2_office` (our generator), `m3_warehouse` (AWS small warehouse, Part 1) / `m3_warehouse_lf` (the same world with lidar-visible obstacles, Part 2; `maps/tools/make_lidar_fix_world.py`) ([`maps/`](maps/)) |
 | Start poses | `configs/start_poses/<map>.yaml` (seed 249, frozen) |
 | Block P (pilot) | 27 runs on laptops; sets the sample size and the open parameters ([`docs/pilot_report.md`](docs/pilot_report.md)) |
 | Block Q (quality) | laptops, 3 methods × 3 maps × 15 poses = 135 runs |
@@ -155,14 +182,42 @@ python -m pytest analysis/tests harness/tests scripts/tests
 
 ---
 
+### 7. Training, evaluation and inference
+
+- **Training: none.** All three study planners are classical (frontier clustering, TSP-style ordering, roadmap search) and have no learned weights. ARiADNE, the one learned planner, was only reproduced with its authors' released checkpoint ([`docs/ariadne_log.md`](docs/ariadne_log.md)). It is not a study method, so nothing is trained here.
+- **Inference: one planner, one run.** `harness/run.py --block <P|Q|E> --method <nearest|mrtsp|roadmap> --map <map> --pose <i> --power-mode <laptop|7W|15W>` launches Gazebo, SLAM, Nav2, the planner, the recorder and (with `--jetson`) the power logger. It stops at an outcome and writes `logs/<run_id>/`. `python3 analysis/coverage.py logs/<run_id>` recomputes coverage offline, and `python3 analysis/diagnose_stuck.py <logs dir>` explains how runs ended.
+- **Evaluation: the blocks.** `scripts/make_schedule.py` builds the schedules (Part 2: [`configs/schedules/`](configs/schedules/), `Q.csv`, `E_7W.csv`, `E_15W.csv`). `scripts/run_batch.py` runs them (section 5). `analysis/make_figures.py` turns the run folders into `numbers.json`, figures and tables (section 6).
+
+### 8. How code and logs map to the reported results
+
+| Reported in the report | Produced by | Data |
+|---|---|---|
+| Outcomes per method and map | `harness/run.py` (monitor decides the outcome) → `analysis/load.py` | `numbers.json` → `inputs.outcomes`, `outcome_counts`; `tables/block_q_runs.csv` |
+| Q1 / H1: `d_95` (or `d_60`), paired bootstrap, Wilcoxon, Holm | `analysis/coverage.py`, `analysis/q1_quality.py`, `analysis/stats.py` | `numbers.json` → `q1`, `distance_metric`; `fig_q1_coverage.png` |
+| Q2: decision latency, deadline misses, energy above idle | `harness/recorder.py` (cycles), power logger, `analysis/energy.py`, `analysis/q2_compute.py` | `numbers.json` → `q2`; `tables/block_e_energy.csv`; `fig_q2_latency.png` |
+| H2: latency vs. number of frontiers | `analysis/h2_scaling.py` | `numbers.json` → `h2`; `fig_h2_scaling.png` |
+| Q3 / H3: Pareto and break-even `k*` | `analysis/q3_tradeoff.py` | `numbers.json` → `q3`; `fig_q3_pareto.png`, `fig_q3_break_even.png` |
+| Every number in the report | `analysis/fill_report.py` (`{{path}}` placeholders) | `docs/report/report_template.md` → `docs/report/report.md` |
+
+Part 1 = `analysis/out/` (from `logs/` on the WSL machine and the Jetson). Part 2 = `analysis/out_part2/`, built from a folder that joins `logs/Q_*` (sim PC) with the Jetson's `logs/E_*` and `logs/idle_*`:
+
+```bash
+python3 analysis/make_figures.py --logs <part2 logs> --out analysis/out_part2
+python3 analysis/fill_report.py --extra part2=analysis/out_part2/numbers.json
+```
+
+The raw run folders (several GB) are git-ignored. `scripts/archive_logs.sh` packs them with a checksum. `inputs.logs_digest` in each `numbers.json` identifies the exact set of runs and outcomes it was computed from, and the committed `tables/*.csv` hold one row per run.
+
+---
+
 ## Repository layout
 
 ```
 methods/      planner submodules pinned to one commit each; our changes go in methods/patches/
 harness/      run orchestrator (run.py), recorder, power logger, launch files, ROS 2 packages
-maps/         world files + ground-truth grids (m1_house, m2_office, m2_office_2x, m3_warehouse)
+maps/         world files + ground-truth grids (m1_house, m2_office, m2_office_2x, m3_warehouse, m3_warehouse_lf)
 configs/      common params, Nav2 / SLAM params, per-method params, start poses, schedules
-analysis/     coverage, energy, statistics, figures, report filler
+analysis/     coverage, energy, statistics, figures, report filler; out/ = Part 1 results, out_part2/ = Part 2 results
 scripts/      setup helpers, schedules, batch runner, Jetson and Mac helpers
 docker/       Jetson (Humble on JetPack 7) and Mac sim containers
 docs/         setup notes, pre-registration, rules, log format, run log, provenance, report

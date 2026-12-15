@@ -61,7 +61,7 @@ What changed between the parts, and why, is in [`docs/deviations_part2.md`](docs
 - **D3 (Nav2):** Regulated Pure Pursuit instead of a stalling DWB; TB4 default tolerances.
 - **D4 (warehouse):** `m3_warehouse_lf`, a world with lidar-visible obstacles.
 
-The full write-up is [`docs/report/report.md`](docs/report/report.md): Part 1 in Sections 5.1–5.4, Part 2 in Section 5.5.
+The final report (Part 1 and Part 2) is submitted separately. Every number in it comes from these two `numbers.json` files and the run tables next to them.
 
 ---
 
@@ -96,7 +96,6 @@ The full write-up is [`docs/report/report.md`](docs/report/report.md): Part 1 in
 | Machine | Stack | Setup |
 |---|---|---|
 | Sim machine: Ubuntu 22.04 laptop | ROS 2 Humble, Ignition Gazebo Fortress, TurtleBot 4 sim, `slam_toolbox`, Nav2, CycloneDDS | [`docs/sim_setup.md`](docs/sim_setup.md) |
-| Sim machine: Mac | the same stack in a container (OrbStack or Docker Desktop), `scripts/mac/sim.sh` | [`docs/mac_setup.md`](docs/mac_setup.md) |
 | Sim machine: Windows | the same stack in WSL2 Ubuntu 22.04 (mirrored networking) | [`docs/jetson_setup.md`](docs/jetson_setup.md) Section 4 |
 | Jetson Orin Nano 8 GB | JetPack 7 (L4T R39.2, Ubuntu 24.04); ROS 2 Humble in a container with host networking (`docker/jetson/`, `scripts/jetson/ros.sh`); power from the INA3221 rails in sysfs | [`docs/jetson_setup.md`](docs/jetson_setup.md), [`docs/power_modes.md`](docs/power_modes.md) |
 
@@ -126,7 +125,7 @@ colcon build --base-paths harness methods \
   --cmake-args -DCMAKE_BUILD_TYPE=Release
 ```
 
-The setup script adds `source <repo>/scripts/ros_env.sh` to `~/.bashrc` (`ROS_DOMAIN_ID=49`, `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`; sources `install/setup.bash` once built). On a Mac use `scripts/mac/sim.sh build` / `up` / `shell` instead ([`docs/mac_setup.md`](docs/mac_setup.md)).
+The setup script adds `source <repo>/scripts/ros_env.sh` to `~/.bashrc` (`ROS_DOMAIN_ID=49`, `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`; sources `install/setup.bash` once built).
 
 Jetson (JetPack 7): `scripts/jetson/setup_jetson.sh` targets JetPack 6 and stops on JetPack 7. Build and use the Humble container instead ([`docs/jetson_setup.md`](docs/jetson_setup.md) Section 2):
 
@@ -169,16 +168,17 @@ python3 scripts/status.py
 
 `run_batch.py` skips cells that already have a data outcome and reruns `invalid` ones (at most 2 extra attempts). Every invalid run and rerun is logged in [`docs/run_log.md`](docs/run_log.md). Set the power mode on the Jetson host with `sudo nvpmodel -m <id>` before a session (IDs in [`docs/power_modes.md`](docs/power_modes.md)); `harness/run.py` refuses to run if the mode does not match. Never run `jetson_clocks`.
 
-### 6. Analysis and report
+### 6. Analysis
 
 ```bash
 pip install -r analysis/requirements.txt
 python3 analysis/make_figures.py --logs logs --out analysis/out    # every figure + analysis/out/numbers.json
-python3 analysis/fill_report.py                                     # docs/report/report_template.md -> docs/report/report.md
+python3 analysis/fill_report.py --template <report.md with {{path}} placeholders> --out <filled.md> \
+    [--extra part2=analysis/out_part2/numbers.json]                # optional: fill a report from numbers.json
 python -m pytest analysis/tests harness/tests scripts/tests
 ```
 
-`make_figures.py` is deterministic (fixed bootstrap seeds, sorted inputs): deleting `analysis/out/` and running it again gives the same numbers on any machine. Every number in the report comes from `numbers.json`. `scripts/archive_logs.sh` packs `logs/` (git-ignored) with a checksum for upload; `scripts/make_demo_video.py` builds the side-by-side demo video.
+`make_figures.py` is deterministic (fixed bootstrap seeds, sorted inputs): deleting `analysis/out/` and running it again gives the same numbers on any machine. Every number in the final report comes from `numbers.json`. `scripts/archive_logs.sh` packs `logs/` (git-ignored) with a checksum for upload; `scripts/make_demo_video.py` builds the side-by-side demo video.
 
 ---
 
@@ -197,7 +197,7 @@ python -m pytest analysis/tests harness/tests scripts/tests
 | Q2: decision latency, deadline misses, energy above idle | `harness/recorder.py` (cycles), power logger, `analysis/energy.py`, `analysis/q2_compute.py` | `numbers.json` → `q2`; `tables/block_e_energy.csv`; `fig_q2_latency.png` |
 | H2: latency vs. number of frontiers | `analysis/h2_scaling.py` | `numbers.json` → `h2`; `fig_h2_scaling.png` |
 | Q3 / H3: Pareto and break-even `k*` | `analysis/q3_tradeoff.py` | `numbers.json` → `q3`; `fig_q3_pareto.png`, `fig_q3_break_even.png` |
-| Every number in the report | `analysis/fill_report.py` (`{{path}}` placeholders) | `docs/report/report_template.md` → `docs/report/report.md` |
+| Every number in the final report | `analysis/fill_report.py` (`{{path}}` placeholders) | `analysis/out/numbers.json`, `analysis/out_part2/numbers.json` |
 
 Part 1 = `analysis/out/` (from `logs/` on the WSL machine and the Jetson). Part 2 = `analysis/out_part2/`, built from a folder that joins `logs/Q_*` (sim PC) with the Jetson's `logs/E_*` and `logs/idle_*`:
 
@@ -206,7 +206,15 @@ python3 analysis/make_figures.py --logs <part2 logs> --out analysis/out_part2
 python3 analysis/fill_report.py --extra part2=analysis/out_part2/numbers.json
 ```
 
-The raw run folders (several GB) are git-ignored. `scripts/archive_logs.sh` packs them with a checksum. `inputs.logs_digest` in each `numbers.json` identifies the exact set of runs and outcomes it was computed from, and the committed `tables/*.csv` hold one row per run.
+The raw run folders are git-ignored. They are published as three archives (674 MB in total, SHA-256 checksums included) at **[Google Drive: ExploreBench raw logs](https://drive.google.com/drive/folders/1Lt4Aq3uxdBl7fRcPm6WB6OP8BQ-QuTXx?usp=sharing)**:
+
+| Archive | Contents | Rebuilds |
+|---|---|---|
+| `explorebench_part1_logs.tar.gz` (478 MB) | Part 1: the WSL2 sim PC's `logs/` (pilot, Block Q, sim side of Block E) and the Jetson's `logs/` (Block E with power data, idle baselines) | `analysis/out/numbers.json` (digest `62f913b5d1d59375`) |
+| `explorebench_part2_logs.tar.gz` (151 MB) | Part 2: Block Q from the Ubuntu sim PC; Block E 7W/15W and idle baselines from the Jetson | `analysis/out_part2/numbers.json` (digest `4c2084873d2e274c`) |
+| `explorebench_part2_diagnostics.tar.gz` (45 MB) | `logs_diag/`, `logs_fix/`, `logs_verify/`: the runs behind `docs/deviations_part2.md` (not study data) | `docs/deviations_part2.md` |
+
+`README_logs.md` in the same folder shows how to rebuild each `numbers.json` from the extracted folders. Rebuilding Part 1 from its archive was checked on 2026-12-15: it gives the same logs digest and the same Q1 and Q2 results as the committed file. `inputs.logs_digest` in each `numbers.json` identifies the exact set of runs and outcomes it was computed from, and the committed `tables/*.csv` hold one row per run.
 
 ---
 
@@ -219,8 +227,8 @@ maps/         world files + ground-truth grids (m1_house, m2_office, m2_office_2
 configs/      common params, Nav2 / SLAM params, per-method params, start poses, schedules
 analysis/     coverage, energy, statistics, figures, report filler; out/ = Part 1 results, out_part2/ = Part 2 results
 scripts/      setup helpers, schedules, batch runner, Jetson and Mac helpers
-docker/       Jetson (Humble on JetPack 7) and Mac sim containers
-docs/         setup notes, pre-registration, rules, log format, run log, provenance, report
+docker/       Jetson container (Humble on JetPack 7)
+docs/         setup notes, pre-registration, rules, log format, run log, provenance, Part 2 deviations
 logs/         run outputs (git-ignored)
 ```
 

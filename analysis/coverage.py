@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coverage evaluator (Module 13 of instructions.md).
+"""Coverage evaluator (Module 13).
 
 Library (used live by the recorder, Module 12):
 
@@ -40,7 +40,7 @@ from dataclasses import dataclass
 import numpy as np
 import yaml
 
-# SLAM cell values counted as "known" (instructions.md 13, step 2).
+# SLAM cell values counted as "known" (Module 13, step 2).
 # Verified 2026-11-23: slam_toolbox (configs/slam_toolbox.yaml) publishes only -1, 0 and 100
 # (64 snapshots of a WSL test run), so these thresholds classify every cell exactly.
 FREE_MAX = 0      # 0 <= value <= FREE_MAX is free
@@ -48,7 +48,7 @@ OCC_MIN = 65      # value >= OCC_MIN is occupied; -1 is unknown, 1..64 counts as
 
 COVERAGE_TARGET = 0.95
 SECONDARY_TARGET = 0.60        # d_60 / t_60 (preregistration Section 5 switch rule)
-MIN_STEP_M = 0.01             # path-length jitter filter (instructions.md 12)
+MIN_STEP_M = 0.01             # path-length jitter filter (Module 12)
 DEFAULT_OSC_THRESHOLD_M = 1.0 # placeholder; fixed in the pilot (Module 17), frozen in Module 18
 NAV2_RESOLVED = (4, 6)        # action_msgs/GoalStatus: SUCCEEDED, ABORTED
 
@@ -384,7 +384,7 @@ def write_outputs(run_dir: str, result: dict) -> None:
 
 def write_overlay(path: str, result: dict) -> None:
     """Final SLAM map (grey) with GT reference cells: green = known, red = missed.
-    For the one-run-per-map alignment check (instructions.md 13, step 1)."""
+    For the one-run-per-map alignment check (Module 13, step 1)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

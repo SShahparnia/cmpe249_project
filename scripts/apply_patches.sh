@@ -3,7 +3,7 @@
 #
 # Patches live in methods/patches/<submodule>-<what>.patch, where <submodule> is
 # the directory name under methods/ (e.g. m-explore-ros2-timing.patch).
-# Never edit submodule code directly; see instructions.md Module 1, step 4.
+# Never edit submodule code directly.
 #
 # Idempotent: a patch that is already applied is skipped.
 # Usage: scripts/apply_patches.sh [--reset]
@@ -27,8 +27,8 @@ if (( ${#patches[@]} == 0 )); then
   exit 0
 fi
 
-# Submodule dir names, longest first, so "ARiADNE-ROS-Planner-x.patch" does not
-# match the shorter "ARiADNE" prefix.
+# Submodule dir names, longest first, so a patch named after a longer submodule
+# never matches a shorter name that is its prefix.
 subs=()   # (no mapfile: macOS ships bash 3.2)
 while IFS= read -r s; do subs+=("$s"); done < <(git config -f .gitmodules --get-regexp 'submodule\..*\.path' \
   | awk '{print $2}' | sed 's#^methods/##' | awk '{print length, $0}' | sort -rn | cut -d' ' -f2-)

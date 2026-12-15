@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sample size from the pilot (Module 17 of instructions.md, step 3).
+"""Sample size from the pilot (Module 17, step 3).
 
     python3 analysis/sample_size.py [logs] [--block P] [--delta 0.10]
 
@@ -28,7 +28,7 @@ sys.path.insert(0, HERE)
 
 
 def n_needed(r, delta=0.10, alpha=0.05 / 3, power=0.8, are=0.864):
-    """As given in instructions.md Module 17 step 3. Returns (n_point, n_safe)."""
+    """Module 17, step 3. Returns (n_point, n_safe)."""
     # alpha/3: Holm worst case across 3 maps
     # are: Wilcoxon asymptotic relative efficiency vs. t-test
     r = np.asarray(r)

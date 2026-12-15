@@ -1,5 +1,7 @@
 # ARiADNE log (Module 7)
 
+> **Removed after the study.** ARiADNE was dropped for roadmap-explorer (decision below). Its submodules (`methods/ARiADNE`, `methods/ARiADNE-ROS-Planner`), `harness/ariadne_adapter`, `configs/methods/ariadne.yaml`, its timing patch and `scripts/jetson/ariadne_infer_bench.py` were deleted in PR #38; paths below refer to the repo before that.
+
 Owners: Joey, Aaron. Hard deadline: **end of Week 4.** If Step A or Step C fails, switch to `roadmap` and record it in [baseline_provenance.md](baseline_provenance.md). Do not keep debugging ARiADNE in Week 5.
 
 ## Hours

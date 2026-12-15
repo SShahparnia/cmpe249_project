@@ -5,7 +5,7 @@
 
     python3 analysis/energy.py logs/<run_id> [--idle logs/idle_<mode>_<ts>]
 
-Definitions (instructions.md Module 14):
+Definitions (Module 14):
 
     E_run      = integral of VDD_IN over [t0, t1]                    (trapezoid, J)
     P_idle     = mean VDD_IN of the idle-stack baseline of the same session and power mode

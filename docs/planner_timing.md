@@ -14,7 +14,7 @@ The patched planners depend on `exploration_msgs`, so build it in the same colco
 
 ```bash
 scripts/apply_patches.sh          # applies methods/patches/*-timing.patch
-colcon build --base-paths harness methods --packages-up-to explore_lite frontier_exploration_ros2 rl_planner ariadne_adapter
+colcon build --base-paths harness methods --packages-up-to explore_lite frontier_exploration_ros2 roadmap_explorer
 ```
 
 VERIFY: the exact `colcon` invocation once Module 3's workspace layout is settled. `methods/` also contains packages we do not build (for example `map_merge`), so use `--packages-up-to` or `--packages-skip`.

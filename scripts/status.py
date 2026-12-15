@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Daily check (Module 19 of instructions.md, step 5).
+"""Daily check (Module 19, step 5).
 
     python3 scripts/status.py [configs/schedules/Q.csv ...] [--logs logs] [--seed N]
 

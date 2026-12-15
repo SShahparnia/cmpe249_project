@@ -3,7 +3,7 @@
 
     python3 analysis/pilot_report.py [logs] [--out docs/pilot_report.md]
 
-Contents (instructions.md Module 17 "Done when"): every pilot result, the sd estimates,
+Contents (Module 17): every pilot result, the sd estimates,
 the sample-size numbers and the decision, plus the numbers the pilot fixes for
 configs/common.yaml before prereg-v1:
 

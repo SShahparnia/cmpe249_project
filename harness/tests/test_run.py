@@ -23,8 +23,8 @@ with open(os.path.join(REPO, "configs", "common.yaml")) as _f:
 class TestNames(unittest.TestCase):
     def test_run_id_format(self):
         rid = run.make_run_id("Q", "mrtsp", "m1_house", 3, "laptop", dt.datetime(2026, 12, 1, 2, 15, 0))
-        self.assertEqual(rid, "Q_mrtsp_m1_house_p03_laptop_20261201-021500")   # instructions.md 0.1 example
-        self.assertRegex(rid, r"^[PQEA]_(nearest|mrtsp|ariadne|roadmap)_m\d_[a-z_0-9]+_p\d{2}_[A-Za-z0-9_]+_\d{8}-\d{6}$")
+        self.assertEqual(rid, "Q_mrtsp_m1_house_p03_laptop_20261201-021500")
+        self.assertRegex(rid, r"^[PQEA]_(nearest|mrtsp|roadmap)_m\d_[a-z_0-9]+_p\d{2}_[A-Za-z0-9_]+_\d{8}-\d{6}$")
 
     def test_idle_run_id(self):
         rid = run.make_run_id("P", "none", "m1_house", 0, "15W", dt.datetime(2026, 12, 1, 9, 0, 0))
@@ -39,8 +39,7 @@ class TestEffectiveParams(unittest.TestCase):
     def test_rates_follow_replan_period(self):
         common = dict(COMMON, replan_period_s=0.5)
         for m, node, key in (("nearest", "explore_node", "planner_frequency"),
-                             ("mrtsp", "frontier_explorer", "map_processing_rate_hz"),
-                             ("ariadne", "rl_planner", "replanning_frequency")):
+                             ("mrtsp", "frontier_explorer", "map_processing_rate_hz")):
             p = run.effective_params(m, self.load(m), common)
             self.assertEqual(p[node]["ros__parameters"][key], 2.0, m)
             self.assertTrue(p[node]["ros__parameters"]["use_sim_time"])

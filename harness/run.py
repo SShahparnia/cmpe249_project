@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run orchestrator (Module 16 of instructions.md): one exploration run, start to finish.
+"""Run orchestrator (Module 16): one exploration run, start to finish.
 
     python3 harness/run.py --block Q --method mrtsp --map m1_house --pose 3 --power-mode laptop
     python3 harness/run.py --block E --method nearest --map m2_office --pose 0 --power-mode 15W \
@@ -8,7 +8,7 @@
                                                        # idle-stack baseline (scripts/idle_baseline.sh)
     python3 harness/run.py ... --dry-run               # write the manifest and print the commands only
 
-In order (instructions.md Module 16):
+In order:
   1. run_id (Section 0.1) and logs/<run_id>/ with stdout/ and params/.
   2. On a Jetson power mode: `nvpmodel -q` must report that mode, else refuse to run.
   3. manifest.yaml, first part: run, pose, power mode, git commits of the repo and every
@@ -55,7 +55,7 @@ import yaml
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BLOCKS = ("P", "Q", "E", "A")
-METHODS = ("nearest", "mrtsp", "ariadne", "roadmap", "none")
+METHODS = ("nearest", "mrtsp", "roadmap", "none")
 LAPTOP_MODES = ("laptop", "mac")
 DATA_OUTCOMES = ("complete", "timeout", "stuck", "idle")
 
@@ -83,7 +83,6 @@ METHOD_SPECS = {
                 "process": "explore"},
     "mrtsp": {"node": "frontier_explorer", "rate": "map_processing_rate_hz",
               "frontier": ("min_frontier_size_cells", "cells"), "process": "frontier_explorer"},
-    "ariadne": {"node": "rl_planner", "rate": "replanning_frequency", "frontier": None, "process": "rl_planner"},
     # roadmap: the replanning rate is the RateController hz in its BT XML (roadmap_bt_xml), not a
     # parameter; its cluster size is a double in cells; nested names are dotted.
     "roadmap": {"node": "roadmap_explorer_node", "rate": None,
@@ -415,8 +414,6 @@ class Plan:
 
     def power_cmd(self):
         procs = STACK_PROCS + ([self.planner_process()] if self.planner_process() else [])
-        if self.a.method == "ariadne":
-            procs.append("adapter_node")
         return [sys.executable, os.path.join(REPO, "harness", "power_logger.py"), "--out", self.run_dir,
                 "--procs", ",".join(procs), "--source", self.a.power_source]
 
@@ -436,9 +433,6 @@ class Plan:
             return ["ros2", "run", "frontier_exploration_ros2", "frontier_explorer", "--ros-args",
                     "--params-file", os.path.join(pkg, "config", "params.yaml"), "--params-file", p,
                     "-p", "use_sim_time:=true"]
-        if m == "ariadne":
-            return ["ros2", "launch", "ariadne_adapter", "ariadne.launch.py", f"params_file:={p}",
-                    "use_sim_time:=true"]
         if m == "roadmap":
             return ["ros2", "launch", os.path.join(REPO, "harness", "launch", "roadmap.launch.py"),
                     f"params_file:={p}", "use_sim_time:=true"]

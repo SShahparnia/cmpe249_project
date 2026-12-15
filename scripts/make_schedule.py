@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write run schedules (Module 19 of instructions.md).
+"""Write run schedules (Module 19).
 
     python3 scripts/make_schedule.py --block P                                  # 27 pilot runs
     python3 scripts/make_schedule.py --block Q --poses 15 --seed 7 --machines laptop-a,laptop-b
@@ -102,14 +102,14 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--machines", default="laptop", help="comma-separated machine names (Blocks P, Q)")
     ap.add_argument("--power-modes", default="laptop", help="Block E / A: comma-separated nvpmodel names")
-    ap.add_argument("--maps", help="default: the three maps; Block A: m2_office_2x")
+    ap.add_argument("--maps", help="default: the three maps")
     ap.add_argument("--methods", help="comma-separated, default nearest,mrtsp,roadmap")
     ap.add_argument("--max-streak", type=int, default=2)
     ap.add_argument("--out-dir", default=os.path.join(REPO, "configs", "schedules"))
     a = ap.parse_args(argv)
 
     n = a.poses or DEFAULT_POSES[a.block]
-    maps = a.maps.split(",") if a.maps else (["m2_office_2x"] if a.block == "A" else MAPS)
+    maps = a.maps.split(",") if a.maps else MAPS
     machines = a.machines.split(",")
     modes = a.power_modes.split(",")
     if a.block in ("E", "A") and modes == ["laptop"]:

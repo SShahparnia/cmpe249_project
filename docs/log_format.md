@@ -1,6 +1,6 @@
 # Log format
 
-Source of truth for run IDs, folder layout, timestamps, CSV schemas and outcomes. Copied from `instructions.md` Section 0. If you add a column, append it at the end of the table and note it in the changelog below. Do not rename columns after `prereg-v1`.
+Source of truth for run IDs, folder layout, timestamps, CSV schemas and outcomes. Copied from Section 0 of the original build plan. If you add a column, append it at the end of the table and note it in the changelog below. Do not rename columns after `prereg-v1`.
 
 ## 0.1 Names
 
@@ -9,7 +9,7 @@ Use exactly these strings everywhere: file names, CLI flags, CSV columns and plo
 | Thing | Allowed values |
 |-------|----------------|
 | `method` | `nearest`, `mrtsp`, `ariadne` (or `roadmap` if the fallback is triggered) |
-| `map` | `m1_house`, `m2_office`, `m3_warehouse` (and `m2_office_2x` for the ablation) |
+| `map` | `m1_house`, `m2_office`, `m3_warehouse`, `m3_warehouse_lf` (Part 2) |
 | `block` | `P` (pilot), `Q` (quality), `E` (energy), `A` (ablation) |
 | `power_mode` | `laptop` for Blocks P and Q; for Block E, the nvpmodel name as listed in `docs/power_modes.md` (e.g. `7W`, `MAXN_SUPER`) |
 | `pose` | integer index into `configs/start_poses/<map>.yaml`, starting at 0 |

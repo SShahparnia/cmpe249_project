@@ -230,7 +230,7 @@ The raw run folders are git-ignored. They are published as three archives (674 M
 ```
 methods/      planner submodules pinned to one commit each; our changes go in methods/patches/
 harness/      run orchestrator (run.py), recorder, power logger, launch files, ROS 2 packages
-maps/         world files + ground-truth grids (m1_house, m2_office, m2_office_2x, m3_warehouse, m3_warehouse_lf)
+maps/         world files + ground-truth grids (m1_house, m2_office, m3_warehouse, m3_warehouse_lf)
 configs/      common params, Nav2 / SLAM params, per-method params, start poses, schedules
 analysis/     coverage, energy, statistics, figures, report filler; out/ = Part 1 results, out_part2/ = Part 2 results
 scripts/      setup helpers, schedules, batch runner, Jetson and Mac helpers
@@ -239,7 +239,7 @@ docs/         setup notes, pre-registration, rules, log format, run log, provena
 logs/         run outputs (git-ignored)
 ```
 
-Key documents: [`docs/preregistration.md`](docs/preregistration.md) (hypotheses, metrics, tests), [`docs/common_rules.md`](docs/common_rules.md), [`docs/log_format.md`](docs/log_format.md), [`docs/block_e_procedure.md`](docs/block_e_procedure.md), [`docs/power_modes.md`](docs/power_modes.md), [`docs/baseline_provenance.md`](docs/baseline_provenance.md), [`docs/benchmark_runs.md`](docs/benchmark_runs.md), [`docs/run_log.md`](docs/run_log.md), [`docs/pilot_report.md`](docs/pilot_report.md). Build instructions per module: [`instructions.md`](instructions.md).
+Key documents: [`docs/preregistration.md`](docs/preregistration.md) (hypotheses, metrics, tests), [`docs/common_rules.md`](docs/common_rules.md), [`docs/log_format.md`](docs/log_format.md), [`docs/block_e_procedure.md`](docs/block_e_procedure.md), [`docs/power_modes.md`](docs/power_modes.md), [`docs/baseline_provenance.md`](docs/baseline_provenance.md), [`docs/benchmark_runs.md`](docs/benchmark_runs.md), [`docs/run_log.md`](docs/run_log.md), [`docs/pilot_report.md`](docs/pilot_report.md).
 
 Pinned planners:
 
@@ -248,10 +248,8 @@ Pinned planners:
 | `methods/m-explore-ros2` | robo-friends/m-explore-ros2 | main | `326cf8a` |
 | `methods/frontier_exploration_ros2` | mertgulerx/frontier_exploration_ros2 | main | `11864e4` |
 | `methods/roadmap-explorer` | suchetanrs/roadmap-explorer | main (Humble tested) | `203ff26` |
-| `methods/ARiADNE` | marmotlab/ARiADNE | new_version | `ea8bc6a` |
-| `methods/ARiADNE-ROS-Planner` | marmotlab/ARiADNE-ROS-Planner | humble (ROS 2 port) | `c41b4c9` |
 
-ARiADNE is kept for the baseline reproduction ([`docs/ariadne_log.md`](docs/ariadne_log.md)); it is not one of the three study methods.
+ARiADNE (marmotlab/ARiADNE `ea8bc6a`, ARiADNE-ROS-Planner `c41b4c9`) was reproduced and then dropped for roadmap-explorer ([`docs/ariadne_log.md`](docs/ariadne_log.md)); its submodules and adapter were removed from the repo after the study.
 
 Pinned worlds (Module 10; models used unchanged, world files converted to Fortress in `maps/<map>/<map>.sdf`):
 

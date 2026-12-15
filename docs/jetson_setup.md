@@ -4,7 +4,7 @@ Goal: someone can set up the board from this page without asking questions.
 
 ## 1. Board as delivered (no re-flash)
 
-The board came pre-flashed with **JetPack 7**, not the JetPack 6 that `instructions.md` assumed. We kept it (Section 3 of the proposal plans JetPack 7 on Ubuntu 24.04) and run ROS 2 Humble in a container instead of re-flashing.
+The board came pre-flashed with **JetPack 7**, not the JetPack 6 that the original build plan assumed. We kept it (Section 3 of the proposal plans JetPack 7 on Ubuntu 24.04) and run ROS 2 Humble in a container instead of re-flashing.
 
 | Item | Value |
 |------|-------|
@@ -26,7 +26,7 @@ cd ~/cmpe249_project
 bash scripts/apply_patches.sh
 bash scripts/jetson/ros.sh build      # ~10-15 min: ros:humble-ros-base-jammy + Nav2, slam_toolbox, TB4 nav, CPU torch
 bash scripts/jetson/ros.sh up         # container cmpe249-jetson, EB_IFACE=l4tbr0 (USB-C link) by default
-bash scripts/jetson/ros.sh exec "colcon build --base-paths harness methods --packages-up-to explore_lite frontier_exploration_ros2 rl_planner ariadne_adapter --cmake-args -DCMAKE_BUILD_TYPE=Release"
+bash scripts/jetson/ros.sh exec "colcon build --base-paths harness methods --packages-up-to explore_lite frontier_exploration_ros2 roadmap_explorer --cmake-args -DCMAKE_BUILD_TYPE=Release"
 bash scripts/jetson/ros.sh shell      # interactive shell, ROS env sourced
 ```
 
@@ -159,7 +159,7 @@ Reading (n = 1 per cell, not a result): 7W costs less above the idle stack for b
 
 ## 7. ARiADNE on the Jetson (Module 7 Step B)
 
-`python3 scripts/jetson/ariadne_infer_bench.py` in the container (CPU torch 2.14.1), policy forward pass on synthetic graphs, median (p95) ms:
+Measured in the container (CPU torch 2.14.1; the benchmark script was removed with the ARiADNE code), policy forward pass on synthetic graphs, median (p95) ms:
 
 | Mode | threads | load | 100 nodes | 300 nodes | 1000 nodes | peak RSS |
 |---|---|---|---|---|---|---|

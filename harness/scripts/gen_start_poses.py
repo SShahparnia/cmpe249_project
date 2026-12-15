@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start-pose generator (Module 11 of instructions.md).
+"""Start-pose generator (Module 11).
 
     python3 harness/scripts/gen_start_poses.py --map m1_house [--n 20] [--seed 249]
 

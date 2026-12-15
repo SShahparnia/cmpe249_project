@@ -12,7 +12,7 @@
 | Nav | Nav2 (`nav2_bringup` via `turtlebot4_navigation`) |
 | RMW | CycloneDDS (`rmw_cyclonedds_cpp`), `ROS_DOMAIN_ID=49` (see `scripts/ros_env.sh`) |
 
-> **Version note.** The README abstract and proposal say ROS 2 Jazzy + Gazebo Harmonic. JetPack 6 is Ubuntu 22.04, which only gets Humble debs, so `instructions.md` (and these scripts) use **Humble + Fortress** on both machines. TODO: the team confirms this and updates the README abstract.
+> **Version note.** The README abstract and proposal say ROS 2 Jazzy + Gazebo Harmonic. JetPack 6 is Ubuntu 22.04, which only gets Humble debs, so the build plan (and these scripts) use **Humble + Fortress** on both machines. TODO: the team confirms this and updates the README abstract.
 
 ## World-port decision (step 2)
 

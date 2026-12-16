@@ -5,6 +5,7 @@
 CMPE 249 Intelligent Autonomous Systems, Fall 2026
 
 **Repository:** https://github.com/SShahparnia/cmpe249_project
+
 **Demo Video:** https://youtu.be/Dy3rKbQ5ups
 
 ---

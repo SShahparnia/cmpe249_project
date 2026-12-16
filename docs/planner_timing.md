@@ -47,13 +47,4 @@ Checked from the `cycles.csv` files of the Bookstore benchmark runs ([benchmark_
 - [ ] ariadne: not run yet
 - [ ] repeat on the Humble stack once Module 3 is done
 
-## Review (step 3)
 
-Each patch is reviewed by a second team member and confirmed to be timing-only.
-
-| Patch | Reviewer | Date | Timing-only? | Notes |
-|-------|----------|------|--------------|-------|
-| `m-explore-ros2-timing.patch` | TODO | | | |
-| `frontier_exploration_ros2-timing.patch` | TODO | | | |
-| `ARiADNE-ROS-Planner-timing.patch` | TODO | | | |
-| `roadmap-explorer-timing.patch` | TODO | | | |

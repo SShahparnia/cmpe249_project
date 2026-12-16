@@ -40,7 +40,7 @@ Image notes (`docker/jetson/Dockerfile`):
 ## 3. Clocks and fan
 
 - **Never run `jetson_clocks` during experiments.** It locks clocks at max and overrides the power mode.
-- Fan as found, used for **every** block: `/etc/nvfancontrol.conf` `FAN_DEFAULT_CONTROL close_loop`, `FAN_DEFAULT_PROFILE quiet`, `FAN_DEFAULT_GOVERNOR cont`; `nvfancontrol` active. TODO (team): keep `quiet` or switch to `cool` before Block E, and record it.
+- Fan as found, used for **every** block: `/etc/nvfancontrol.conf` `FAN_DEFAULT_CONTROL close_loop`, `FAN_DEFAULT_PROFILE quiet`, `FAN_DEFAULT_GOVERNOR cont`; `nvfancontrol` active.
 
 ## 4. Network
 

@@ -6,7 +6,7 @@ CMPE 249 Intelligent Autonomous Systems, Fall 2026
 
 **Repository:** https://github.com/SShahparnia/cmpe249_project
 
-**Demo Video:** https://youtu.be/Dy3rKbQ5ups (Demo Video also in Results full folder)
+**Demo Video:** https://youtu.be/xNpGFbMdGI8 (Demo Video also in Results full folder)
 
 **Full Results:** https://drive.google.com/drive/folders/1Lt4Aq3uxdBl7fRcPm6WB6OP8BQ-QuTXx?usp=drive_link (must have sjsu email to view)
 

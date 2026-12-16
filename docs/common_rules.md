@@ -20,7 +20,7 @@ The TB4's sensors are rendered by Gazebo. Without a GPU in the sim (WSL, Mac con
 | Option | Camera | Lidar | Hazard sensors | Changes SLAM input? | Measured RTF |
 |--------|--------|-------|----------------|---------------------|--------------|
 | A (current default) | removed | 62 Hz (stock) | 62 Hz (stock) | no (SLAM and Nav2 do not use the camera) | Joey, WSL2: 0.22 |
-| B | removed | 62 Hz | 5 Hz | no (hazards are not used by SLAM or Nav2) | TODO |
+| B | removed | 62 Hz | 5 Hz | no (hazards are not used by SLAM or Nav2) | not measured (D was chosen on 2026-11-29 before B was tried) |
 | C (Shervan's Mac) | removed | 10 Hz | 5 Hz | yes (closer to the real RPLIDAR A1, 5.5 to 10 Hz) | Mac: 0.92 to 1.0; WSL2 PC, sim only: 0.98 |
 | **D (chosen)** | removed | 10 Hz | 10 Hz | yes (as C) | WSL2 PC (RTX 3060 PC, CPU rendering): sim only 0.98, full stack 0.99 (A on the same PC: 0.25 sim only, 0.29 full stack) |
 

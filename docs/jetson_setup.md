@@ -76,7 +76,9 @@ Every session:
 
 ## 5. Time sync (Section 0.3)
 
-The board keeps time with NTP over Wi-Fi (`timedatectl`: synchronized, NTP active). **Without internet it boots at 1970** (no NTP source), which breaks the shared `t_wall` clock, so keep Wi-Fi up during Block E or set up chrony between the two machines. TODO (team): decide which, and record `chronyc tracking` / `timedatectl` offset in each run manifest.
+The board keeps time with NTP over Wi-Fi (`timedatectl`: synchronized, NTP active). **Without internet it boots at 1970** (no NTP source), which breaks the shared `t_wall` clock, so keep Wi-Fi up during Block E or set up chrony between the two machines.
+
+**What the study did:** Wi-Fi stayed up and the board kept plain NTP (`systemd-timesyncd`). chrony was never installed on the Jetson. As a result, `chrony_offset_s` is `null` in every Block E manifest: all 98 Part 1 runs (2026-11-30 and 2026-12-01) and all 92 Part 2 runs (2026-12-14). No run was affected, because the recorder and the power logger both run on the Jetson (`docs/log_format.md`), so `t_wall` and the power samples come from one clock. The sim PC runs on `/clock` (sim time). On 2026-12-16 `timedatectl` on the board showed `System clock synchronized: yes`, `NTP service: active`. The `chrony` checkbox in `docs/block_e_procedure.md` was not met; report this as a deviation.
 
 ## 6. Power-logging smoke test (steps 6-8)
 

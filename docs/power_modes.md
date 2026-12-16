@@ -31,4 +31,6 @@ Switch with `sudo nvpmodel -m <id>`, check with `nvpmodel -q` (on the host, not 
 | Lowest power | 1 | 7W | only low-power mode on the board; 4 of 6 cores, CPU capped at 960 MHz |
 | Highest power | 0 | 15W | highest mode available without the Super configuration |
 
-Verified by: Claude Code session with Shervan, 2026-11-29, L4T R39.2. TODO: a team member confirms.
+Verified by: Claude Code session with Shervan, 2026-11-29, L4T R39.2.
+
+Confirmed by: Shervan, 2026-12-16 (read-only re-check on the board, no mode switch). L4T R39.2. `/etc/nvpmodel.conf` -> `nvpmodel_p3767_0003.conf`. `nvpmodel -q`: `15W`. Online CPUs `0-5`. `scaling_max_freq` = `cpuinfo_max_freq` = 1510400. GPU devfreq max 624750000. `parse_nvpmodel.py` lists the same two modes (7W: 4 cores, 960 MHz CPU, 408 MHz GPU). The 7W sysfs values were not re-read because that needs a mode-switch reboot. The 2026-11-29 reading above stands, and `harness/run.py` checked `nvpmodel -q` before every 7W run.

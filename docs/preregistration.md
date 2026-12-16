@@ -69,7 +69,7 @@ Poses come from `configs/start_poses/<map>.yaml` (seed 249, frozen). Run order i
 - **Wilcoxon signed-rank**, two-sided, zero differences dropped (`scipy.stats.wilcoxon`, `zero_method="wilcox"`).
 - **Holm** correction across the 3 maps, separately for each method and metric.
 - H2 slopes: OLS of log latency on log `n_frontiers`; CI by bootstrap over runs (cycles within a run are not independent).
-- Software: `analysis/make_figures.py` rebuilds every number in `analysis/out/numbers.json` and every figure from `logs/`. **Commit: TODO (the `prereg-v1` tag).**
+- Software: `analysis/make_figures.py` rebuilds every number in `analysis/out/numbers.json` and every figure from `logs/`. **Commit: not tagged.** The `prereg-v1` tag in Section 10 was never created, and the acknowledgement table there was never filled in. Part 1 ran from a working tree at `e08b22e` with uncommitted changes: all 266 Part 1 manifests (P, Q, E) record `commit: e08b22e…` and `dirty: true`. Those changes were merged into `main` on 2026-12-01 (PRs #18-#31). The protocol as run is therefore `main` after those merges, not a tagged commit. Report this as a limitation.
 
 ## 8. Invalid runs
 
